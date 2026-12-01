@@ -259,11 +259,12 @@ apply the standard list of section 3.
 
 **Commands**: `uv sync --all-groups` · `uv run poe check` (ruff, pyright, pytest) ·
 `uv run poe docs-build` · `uv run poe docs` (local docs server) ·
-`uv run dyson-swarm-search --help`.
+`uv run dyson-swarm-search --help` · `uv run poe repo-settings` (GitHub settings, needs
+the user's own `gh` login; refused from cloud agent sessions).
 
 **Layout**: `src/dyson_swarm_search/` (pure science modules `sed`, `variability`,
 `epoch_photometry`, `adql`, `candidates`; I/O in `archive`, `config`, `cli`) · `tests/` ·
-`docs/` (MkDocs, `page.md` + `page.fr.md`) · `data/` git-ignored cache.
+`scripts/` (maintenance tools) · `docs/` (MkDocs, `page.md` + `page.fr.md`) · `data/` git-ignored cache.
 
 **Science rules**
 
