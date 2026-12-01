@@ -47,7 +47,7 @@ ignore = ["D203", "D213"]
 "tests/**" = ["S101", "D"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "scripts"]
 typeCheckingMode = "strict"
 pythonVersion = "3.13"
 # astropy and astroquery ship partial or no type stubs.
@@ -69,6 +69,7 @@ lint = ["_ruff-check", "_ruff-format-check", "_pyright"]
 test = "pytest"
 docs = "mkdocs serve"
 docs-build = "mkdocs build --strict"
+repo-settings = "python scripts/apply_repo_settings.py"
 check = ["lint", "test"]
 
 [tool.poe.tasks._ruff-check]
