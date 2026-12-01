@@ -40,6 +40,8 @@ plugins:
             Technical: Technique
             Research plan: Plan de recherche
             Architecture: Architecture
+            Operations: Exploitation
+            Repository settings: Paramètres du dépôt
             Contributing: Contribuer
             Decisions: Décisions
 
@@ -59,6 +61,8 @@ nav:
   - Technical:
       - Research plan: technical/research-plan.md
       - Architecture: technical/architecture.md
+  - Operations:
+      - Repository settings: operations/repository-settings.md
   - Contributing: contributing.md
   - Decisions:
       - decisions/0001-python-uv-stack.md
