@@ -1,0 +1,18 @@
+# dyson-swarm-search
+
+Un essaim de Dyson partiel laisse deux traces. Ses éléments absorbent une partie de la
+lumière de l'étoile et la réémettent en chaleur résiduelle dans l'infrarouge moyen, et,
+comme ils orbitent autour de l'étoile, ils passent irrégulièrement devant elle et
+l'assombrissent.
+
+Les recherches précédentes n'utilisaient que la première trace et **rejetaient même les
+étoiles variables en optique** pour limiter la contamination. Gaia Data Release 4
+(2 décembre 2026) publie la photométrie par époque de toutes les sources : la seconde trace
+devient cherchable directement.
+
+- [Prise en main](guide/getting-started.md) : installer et lancer le pipeline.
+- [Plan de recherche](technical/research-plan.md) : hypothèses, signatures, étapes et pièges.
+- [Architecture](technical/architecture.md) : modules et flux de données.
+
+Il n'y a rien à déployer : le projet est une bibliothèque et un outil en ligne de commande
+exécutés en local.

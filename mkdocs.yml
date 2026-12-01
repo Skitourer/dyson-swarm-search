@@ -1,0 +1,66 @@
+site_name: dyson-swarm-search
+site_url: https://skitourer.github.io/dyson-swarm-search/
+repo_url: https://github.com/Skitourer/dyson-swarm-search
+edit_uri: edit/main/docs/
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-4
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-7
+        name: Light mode
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          nav_translations:
+            Home: Accueil
+            Guide: Guide
+            Getting started: Prise en main
+            Technical: Technique
+            Research plan: Plan de recherche
+            Architecture: Architecture
+            Contributing: Contribuer
+            Decisions: Décisions
+
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Getting started: guide/getting-started.md
+  - Technical:
+      - Research plan: technical/research-plan.md
+      - Architecture: technical/architecture.md
+  - Contributing: contributing.md
+  - Decisions:
+      - decisions/0001-python-uv-stack.md
+      - decisions/0002-gaia-archive-access-and-cache.md
+      - decisions/0003-english-only-cli.md

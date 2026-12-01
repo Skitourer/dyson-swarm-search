@@ -1,0 +1,15 @@
+# dyson-swarm-search
+
+A partial Dyson swarm leaves two traces. Its elements absorb part of the starlight and
+re-emit it as waste heat in the mid-infrared, and, because they orbit the star, they cross
+our line of sight irregularly and dim it.
+
+Earlier searches used the first trace only and even **rejected optically variable stars**
+to limit contamination. Gaia Data Release 4 (2 December 2026) publishes epoch photometry
+for every source, so the second trace can now be searched for directly.
+
+- [Getting started](guide/getting-started.md): install and run the pipeline.
+- [Research plan](technical/research-plan.md): hypotheses, signatures, steps and pitfalls.
+- [Architecture](technical/architecture.md): modules and data flow.
+
+There is nothing to deploy: the project is a library and a command-line tool run locally.

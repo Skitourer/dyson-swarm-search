@@ -1,0 +1,81 @@
+[project]
+name = "dyson-swarm-search"
+version = "0.1.0"
+description = "Search for partial Dyson swarms by combining Gaia DR4 epoch photometry with WISE infrared excess."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Skitourer" }]
+requires-python = ">=3.13"
+dependencies = [
+    "astropy>=7.0",
+    "astroquery>=0.4.10",
+    "numpy>=2.1",
+    "pyarrow>=18.0",
+]
+
+[project.scripts]
+dyson-swarm-search = "dyson_swarm_search.cli:main"
+
+[dependency-groups]
+dev = [
+    "poethepoet>=0.31",
+    "pre-commit>=4.0",
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+]
+docs = [
+    "mkdocs-material>=9.5",
+    "mkdocs-static-i18n>=1.2",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "SIM", "PT", "RUF", "D"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+# astropy and astroquery ship partial or no type stubs.
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --cov=dyson_swarm_search --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+branch = true
+
+[tool.poe.tasks]
+format = "ruff format ."
+lint = ["_ruff-check", "_ruff-format-check", "_pyright"]
+test = "pytest"
+docs = "mkdocs serve"
+docs-build = "mkdocs build --strict"
+check = ["lint", "test"]
+
+[tool.poe.tasks._ruff-check]
+cmd = "ruff check ."
+
+[tool.poe.tasks._ruff-format-check]
+cmd = "ruff format --check ."
+
+[tool.poe.tasks._pyright]
+cmd = "pyright"

@@ -1,0 +1,80 @@
+"""ADQL query builders for the Gaia archive (pure string construction, validated inputs)."""
+
+import re
+from collections.abc import Iterable
+
+_SCHEMA_PATTERN = re.compile(r"gaiadr\d")
+
+# AllWISE magnitudes come from the archive's copy of the AllWISE catalogue, linked to Gaia
+# through the best-neighbour cross-match of the same release (Marrese et al. 2019, A&A 621, A144).
+_ALLWISE_TABLE = "gaiadr1.allwise_original_valid"
+
+_GAIA_COLUMNS = (
+    "g.source_id",
+    "g.ra",
+    "g.dec",
+    "g.parallax",
+    "g.parallax_over_error",
+    "g.ruwe",
+    "g.phot_g_mean_mag",
+    "g.phot_bp_mean_mag",
+    "g.phot_rp_mean_mag",
+    "g.phot_g_n_obs",
+    "g.phot_g_mean_flux_over_error",
+    "g.phot_variable_flag",
+)
+_WISE_COLUMNS = (
+    *(f"w.w{band}mpro{suffix}" for band in range(1, 5) for suffix in ("", "_error")),
+    "w.ph_qual",
+    "w.cc_flags",
+    "w.ext_flag",
+)
+
+
+def _checked_schema(schema: str) -> str:
+    if _SCHEMA_PATTERN.fullmatch(schema) is None:
+        raise ValueError(f"Invalid Gaia schema: {schema!r}")
+    return schema
+
+
+def _select_with_wise(schema: str, top: int | None = None) -> str:
+    limit = f"TOP {top} " if top is not None else ""
+    columns = ",\n       ".join(_GAIA_COLUMNS + _WISE_COLUMNS)
+    return (
+        f"SELECT {limit}{columns}\n"
+        f"FROM {schema}.gaia_source AS g\n"
+        f"LEFT JOIN {schema}.allwise_best_neighbour AS x ON x.source_id = g.source_id\n"
+        f"LEFT JOIN {_ALLWISE_TABLE} AS w ON w.allwise_oid = x.allwise_oid\n"
+    )
+
+
+def sources_with_wise_query(source_ids: Iterable[int], schema: str) -> str:
+    """Return a query for Gaia astrometry, photometry and AllWISE magnitudes of given sources."""
+    checked_schema = _checked_schema(schema)
+    ids = [int(source_id) for source_id in source_ids]
+    if not ids or any(source_id <= 0 for source_id in ids):
+        raise ValueError("source_ids must be a non-empty list of positive integers")
+    id_list = ", ".join(str(source_id) for source_id in ids)
+    return _select_with_wise(checked_schema) + f"WHERE g.source_id IN ({id_list})"
+
+
+def nearby_wise_detected_query(
+    schema: str, max_distance_pc: float, max_ruwe: float = 1.4, top: int = 100_000
+) -> str:
+    """Return a query for well-measured nearby stars detected by WISE at 12 and 22 microns.
+
+    Cuts follow Suazo et al. 2024 (MNRAS 531, 695): RUWE <= 1.4 for a clean single-star
+    astrometric solution and W3 and W4 detections, which carry the swarm's waste heat.
+    """
+    checked_schema = _checked_schema(schema)
+    if max_distance_pc <= 0 or max_ruwe <= 0 or top <= 0:
+        raise ValueError("max_distance_pc, max_ruwe and top must be positive")
+    min_parallax_mas = 1000.0 / max_distance_pc
+    return _select_with_wise(checked_schema, top) + (
+        f"WHERE g.parallax >= {min_parallax_mas:.6f}\n"
+        "  AND g.parallax_over_error > 10\n"
+        f"  AND g.ruwe <= {max_ruwe:.3f}\n"
+        "  AND w.w3mpro IS NOT NULL\n"
+        "  AND w.w4mpro IS NOT NULL\n"
+        "ORDER BY g.parallax DESC"
+    )

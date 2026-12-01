@@ -1,0 +1,29 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Downloaded and derived data (re-fetchable from the Gaia archive)
+data/
+
+# Documentation build
+site/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
