@@ -28,7 +28,7 @@ jobs:
       - run: uv run pytest
       - run: uv run mkdocs build --strict
       - name: Dependency audit
-        run: uv export --no-dev --no-hashes --format requirements-txt > requirements-audit.txt && uvx pip-audit --strict -r requirements-audit.txt
+        run: uv export --no-dev --no-hashes --no-emit-project --format requirements-txt > requirements-audit.txt && uvx pip-audit --strict -r requirements-audit.txt
 
   secrets:
     name: Secret scan
