@@ -126,10 +126,14 @@ def dip_color_slope(bp_flux: ArrayLike, rp_flux: ArrayLike) -> float:
 
 
 def periodicity_power(times_day: ArrayLike, flux: ArrayLike) -> float:
-    """Return the highest normalized Lomb-Scargle power, in [0, 1]; low means aperiodic."""
+    """Return the highest normalized Lomb-Scargle power, in [0, 1]; low means aperiodic.
+
+    The compiled direct sum is exact and, with a few dozen epochs over a hundred thousand
+    frequencies, faster than the default approximate FFT method.
+    """
     frequency, power = LombScargle(
         np.asarray(times_day, dtype=np.float64), np.asarray(flux, dtype=np.float64)
-    ).autopower(maximum_frequency=MAXIMUM_FREQUENCY_PER_DAY)
+    ).autopower(maximum_frequency=MAXIMUM_FREQUENCY_PER_DAY, method="cython")
     if len(frequency) == 0:
         return 0.0
     return float(np.max(power))
