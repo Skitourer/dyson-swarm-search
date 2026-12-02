@@ -49,3 +49,13 @@ the App also triggers CI, unlike one opened with the workflow token. Set it up o
 
     In PowerShell, pipe the key instead:
     `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search`.
+
+## Zenodo archiving
+
+Each GitHub release is archived on Zenodo with a DOI, which freezes the pre-registration
+with the code. Metadata come from `.zenodo.json`. One-time setup, with the owner's account:
+
+1. Sign in to [zenodo.org](https://zenodo.org) with GitHub.
+2. Open *Account → GitHub*, click *Sync now* and switch `Skitourer/dyson-swarm-search` on.
+3. Publish the next release: Zenodo archives it and mints a DOI within minutes. Releases
+   published before the switch are not archived.

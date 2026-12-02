@@ -50,3 +50,14 @@ workflow. Configuration, une seule fois :
 
     Dans PowerShell, passer la clé par un pipe :
     `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search`.
+
+## Archivage Zenodo
+
+Chaque release GitHub est archivée sur Zenodo avec un DOI, ce qui fige le
+pré-enregistrement avec le code. Les métadonnées viennent de `.zenodo.json`. Réglage unique,
+avec le compte du propriétaire :
+
+1. Se connecter à [zenodo.org](https://zenodo.org) avec GitHub.
+2. Ouvrir *Account → GitHub*, cliquer *Sync now* et activer `Skitourer/dyson-swarm-search`.
+3. Publier la release suivante : Zenodo l'archive et attribue un DOI en quelques minutes.
+   Les releases publiées avant l'activation ne sont pas archivées.

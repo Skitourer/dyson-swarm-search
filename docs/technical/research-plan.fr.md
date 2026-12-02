@@ -65,6 +65,7 @@ correspondantes.
    Les tolérances de l'échantillon témoin sont figées avec un test de sensibilité : relancer
    avec toutes les tolérances divisées et multipliées par deux ; un candidat dont les
    p-valeurs changent nettement n'est pas robuste.
+   Version 1 : [Pré-enregistrement](pre-registration.md).
 3. **Témoins positifs.** Les statistiques doivent classer comme prévu des objets de nature
    connue : binaires à éclipses (périodiques), « dippers » d'étoiles jeunes et étoile de
    Boyajian (creux apériodiques mais chromatiques dus à la poussière, Boyajian et al. 2018,

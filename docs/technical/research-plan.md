@@ -59,6 +59,7 @@ written pass criterion fixed before the corresponding data are looked at.
    scoring any DR4 candidate light curve. The control-sample tolerances are frozen with a
    sensitivity test: rerun with every tolerance halved and doubled; a candidate whose
    p-values change markedly is not robust.
+   Version 1: [Pre-registration](pre-registration.md).
 3. **Positive controls.** The statistics must classify objects of known nature as expected:
    eclipsing binaries (periodic), young-star "dippers" and Boyajian's star (aperiodic but
    chromatic dust dips, Boyajian et al. 2018, ApJL 853, L8), spotted rotators (symmetric).
