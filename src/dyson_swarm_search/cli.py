@@ -74,6 +74,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     except archive.DownloadLimitError as error:
         print(f"Refused: {error}", file=sys.stderr)
         return 2
+    except OSError as error:
+        # Network failures of the archive clients (requests exceptions derive from OSError),
+        # such as HTTP 429 when the Gaia archive is overloaded, are reported without a
+        # traceback; nothing is cached, so the command can simply be rerun.
+        print(f"Archive or file access failed: {error}", file=sys.stderr)
+        return 3
 
 
 def _parser() -> argparse.ArgumentParser:

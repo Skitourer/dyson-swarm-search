@@ -136,3 +136,15 @@ def test_cli_refuses_downloads_above_the_limit(
     monkeypatch.setenv("DSS_MAX_EPOCH_DOWNLOADS", "1")
     assert cli.main(["fetch-light-curves", "D", "I"]) == 2
     assert "Refused: 2 light curves" in capsys.readouterr().err
+
+
+def test_cli_reports_archive_failures_without_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def overloaded(adql: str) -> Table:
+        raise OSError("429")  # requests' HTTPError derives from OSError
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(archive, "run_gaia_query", overloaded)
+    assert cli.main(["query", "D"]) == 3
+    assert capsys.readouterr().err.strip() == "Archive or file access failed: 429"
