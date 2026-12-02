@@ -60,17 +60,27 @@ tested: below that, the smallest possible p-value, 1/(N + 1), cannot reach α/5 
 
 ## Decision rule
 
+Implemented in `verdict.py`; the `control` command prints the verdict.
+
 - **Per statistic**: empirical p-value (k + 1)/(N + 1) against the control sample, in the
   swarm-like direction (Davison & Hinkley 1997).
 - **Variable**: at least one statistic with p ≤ α/5, α = 0.01 per candidate (Bonferroni
   over the five statistics). The same rule sets the injection efficiencies.
-- **Swarm-compatible**: variable, and at the same time dimming asymmetry and dip fraction
-  with p ≤ 0.05, periodicity power with p ≥ 0.05 in the periodic direction (not more
-  periodic than 95 % of controls) and a dip colour slope between 0.8 and 1.2. Dust (slope
-  ≈ 1.7, Wang & Chen 2019, ApJ 877, 116) falls outside.
+- **Grey dimming**: variable, and at the same time dimming asymmetry and dip fraction
+  with p ≤ 0.05, periodicity power with p > 0.05 in the periodic direction (not more
+  periodic than 95 % of controls) and a grey dip colour slope.
+- **Grey colour slope**: the 95 % percentile-bootstrap interval of the slope (1,000
+  resamples of the transits, fixed seed) contains 1, the value for opaque elements, and
+  lies below 1.7, the value for interstellar dust (A_BP/A_RP = 1.002/0.589, Wang & Chen
+  2019, ApJ 877, 116). No published threshold defines a grey band; the interval adapts it
+  to the noise of each light curve.
+- **Interpretation**: grey dimming is what a swarm would cause, but dust made of grains
+  larger than about a micron also dims almost greyly (Bredall et al. 2020, MNRAS 496,
+  3257). The verdict rules out small grains, like those reddening the dips of Boyajian's
+  star (Boyajian et al. 2018, ApJL 853, L8), not dust as such.
 - **Across candidates**: seven viable candidates are tested, so a single candidate passing
   by chance has probability at most 7 × 0.01 = 0.07; the paper quotes this figure.
-- **Ranking** for follow-up: swarm-compatible first, then variable, each ordered by the
+- **Ranking** for follow-up: grey dimming first, then variable, each ordered by the
   smallest p-value.
 - **Robustness**: the control sample is redrawn with every tolerance halved and doubled
   (`--tolerance-scale 0.5` and `2`). A verdict that changes at either scale is reported as
@@ -83,7 +93,8 @@ These are fixed before the corresponding data are looked at (research plan).
 - **Positive controls** (DR3 variables, up to 100 per class): each of the five predicted
   median orderings of `positive_controls.py` holds in at least 95 % of 1,000 bootstrap
   resamples of each class. Boyajian's star, if Gaia published its epoch photometry, must
-  not be swarm-compatible (chromatic dust dips, Boyajian et al. 2018, ApJL 853, L8).
+  fail the grey test (chromatic dust dips, Boyajian et al. 2018). Its DR3 control sample has
+  no epoch photometry, so only the colour test applies.
 - **Negative controls**: each control star in turn is tested against the others; the
   fraction found variable must not exceed α plus three binomial standard deviations.
 - **Injection and recovery**: at every grid point, the efficiencies from two seeds differ
@@ -99,5 +110,6 @@ of this document.
   injection efficiency on its control stars is at least 0.95: such a swarm would have been
   missed with probability at most 5 %. Default orbit: 0.1 au around a 0.3 R☉, 0.3 M☉ star;
   the paper also gives 1 au.
-- A swarm-compatible candidate is announced only as a target for independent photometry
-  (TESS or ground-based), never as a detection.
+- A grey-dimming candidate is announced as "a swarm or large dust grains", only as a
+  target for independent photometry (TESS or ground-based) and mid-infrared spectroscopy,
+  never as a detection.

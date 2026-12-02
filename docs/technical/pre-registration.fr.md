@@ -65,17 +65,29 @@ testé : en deçà, la plus petite p-valeur possible, 1/(N + 1), ne peut atteind
 
 ## Règle de décision
 
+Implémentée dans `verdict.py` ; la commande `control` affiche le verdict.
+
 - **Par statistique** : p-valeur empirique (k + 1)/(N + 1) face à l'échantillon témoin,
   dans le sens « essaim » (Davison & Hinkley 1997).
 - **Variable** : au moins une statistique de p ≤ α/5, α = 0,01 par candidat (Bonferroni
   sur les cinq statistiques). La même règle fixe les efficacités d'injection.
-- **Compatible essaim** : variable et, en même temps, asymétrie d'assombrissement et
-  fraction de creux de p ≤ 0,05, puissance de périodicité de p ≥ 0,05 dans le sens
-  périodique (pas plus périodique que 95 % des témoins) et pente de couleur des creux entre
-  0,8 et 1,2. La poussière (pente ≈ 1,7, Wang & Chen 2019, ApJ 877, 116) tombe en dehors.
+- **Assombrissement gris** : variable et, en même temps, asymétrie d'assombrissement et
+  fraction de creux de p ≤ 0,05, puissance de périodicité de p > 0,05 dans le sens
+  périodique (pas plus périodique que 95 % des témoins) et pente de couleur des creux
+  grise.
+- **Pente de couleur grise** : l'intervalle bootstrap percentile à 95 % de la pente
+  (1 000 rééchantillonnages des transits, graine fixe) contient 1, la valeur d'éléments
+  opaques, et reste sous 1,7, la valeur de la poussière interstellaire
+  (A_BP/A_RP = 1,002/0,589, Wang & Chen 2019, ApJ 877, 116). Aucun seuil publié ne définit
+  de bande grise ; l'intervalle l'adapte au bruit de chaque courbe de lumière.
+- **Interprétation** : un assombrissement gris est ce que causerait un essaim, mais une
+  poussière de grains de plus d'un micron environ assombrit aussi de façon presque grise
+  (Bredall et al. 2020, MNRAS 496, 3257). Le verdict exclut les petits grains, comme ceux
+  qui rougissent les creux de l'étoile de Boyajian (Boyajian et al. 2018, ApJL 853, L8),
+  pas la poussière en soi.
 - **Entre candidats** : sept candidats viables sont testés, donc la probabilité qu'un seul
   passe par hasard vaut au plus 7 × 0,01 = 0,07 ; l'article cite ce chiffre.
-- **Classement** pour le suivi : compatibles essaim d'abord, puis variables, chacun par
+- **Classement** pour le suivi : assombrissements gris d'abord, puis variables, chacun par
   plus petite p-valeur.
 - **Robustesse** : l'échantillon témoin est retiré avec toutes les tolérances divisées et
   multipliées par deux (`--tolerance-scale 0.5` et `2`). Un verdict qui change à l'une de
@@ -88,8 +100,9 @@ Ils sont fixés avant de regarder les données correspondantes (plan de recherch
 - **Témoins positifs** (variables DR3, jusqu'à 100 par classe) : chacun des cinq ordres de
   médianes prédits par `positive_controls.py` tient dans au moins 95 % de 1 000
   rééchantillonnages bootstrap de chaque classe. L'étoile de Boyajian, si Gaia a publié sa
-  photométrie par époque, ne doit pas être compatible essaim (creux de poussière
-  chromatiques, Boyajian et al. 2018, ApJL 853, L8).
+  photométrie par époque, doit échouer au test de gris (creux de poussière chromatiques,
+  Boyajian et al. 2018). Son échantillon témoin DR3 n'a pas de photométrie par époque, donc
+  seul le test de couleur s'applique.
 - **Témoins négatifs** : chaque étoile témoin est testée à son tour face aux autres ; la
   fraction trouvée variable ne doit pas dépasser α plus trois écarts-types binomiaux.
 - **Injection et récupération** : en tout point de la grille, les efficacités de deux
@@ -105,5 +118,6 @@ version datée de ce document.
   l'efficacité d'injection sur ses étoiles témoins vaut au moins 0,95 : un tel essaim aurait
   été manqué avec une probabilité d'au plus 5 %. Orbite par défaut : 0,1 ua autour d'une
   étoile de 0,3 R☉ et 0,3 M☉ ; l'article donne aussi 1 ua.
-- Un candidat compatible essaim n'est annoncé que comme cible de photométrie indépendante
-  (TESS ou au sol), jamais comme une détection.
+- Un candidat à assombrissement gris est annoncé comme « essaim ou gros grains de
+  poussière », seulement comme cible de photométrie indépendante (TESS ou au sol) et de
+  spectroscopie en infrarouge moyen, jamais comme une détection.
