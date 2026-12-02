@@ -1,9 +1,12 @@
 """Access to the Gaia ESA archive, with an on-disk Parquet cache of query results."""
 
 import hashlib
+import io
 import re
 import sys
 import time
+import urllib.request
+import zipfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, Final, cast
@@ -15,6 +18,7 @@ from astropy.table import Column, MaskedColumn, Table
 from numpy.typing import NDArray
 
 QueryRunner = Callable[[str], Table]
+Downloader = Callable[[str], bytes]
 EpochFetcher = Callable[[list[int], str], dict[int, Table]]
 Columns = dict[str, NDArray[Any]]
 
@@ -210,3 +214,41 @@ def read_columns(path: Path) -> Columns:
         name: arrow_table.column(name).to_numpy(zero_copy_only=False)
         for name in arrow_table.column_names
     }
+
+
+# Reference files for the Mie computation, downloaded once into the cache.
+GAIA_PASSBANDS_URL: Final = (
+    "https://www.cosmos.esa.int/documents/29201/4226701/GaiaEDR3_passbands_zeropoints.zip/"
+    "b03ab6ac-8b02-9850-7586-7dd7cdbc84c9"
+)
+GAIA_PASSBANDS_MEMBER: Final = "GaiaEDR3_passbands_zeropoints_version2/passband.dat"
+DRAINE_SILICATE_URL: Final = (
+    "https://www.astro.princeton.edu/~draine/dust/diel/callindex.out_silD03"
+)
+
+
+def download(url: str) -> bytes:
+    """Return the body of an HTTPS resource, retrying while the server is overloaded."""
+    if not url.startswith("https://"):
+        raise ValueError("only https URLs are downloaded")
+
+    def fetch() -> bytes:
+        with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 - https only
+            return cast(bytes, response.read())
+
+    return with_retries(fetch)
+
+
+def cached_reference_text(
+    url: str, cache_dir: Path, name: str, member: str | None = None, fetch: Downloader | None = None
+) -> str:
+    """Return a reference text file, downloading it (or one zip member) only once."""
+    path = cache_dir / "reference" / name
+    if not path.exists():
+        body = (fetch if fetch is not None else download)(url)
+        if member is not None:
+            with zipfile.ZipFile(io.BytesIO(body)) as archive_file:
+                body = archive_file.read(member)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+    return path.read_text(encoding="utf-8")

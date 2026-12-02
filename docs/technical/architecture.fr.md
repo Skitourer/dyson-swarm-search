@@ -20,6 +20,7 @@ flowchart LR
 | `variability` | Statistiques de courbe de lumière | oui |
 | `epoch_photometry` | Transits Gaia DataLink en G, BP, RP simultanés | oui |
 | `identifiers` | Correspondance des sources Gaia DR3 et DR4 | oui |
+| `mie` | Extinction de Mie des grains et leur rapport d'assombrissement BP/RP | oui |
 | `control_sample` | Étoiles témoins appariées sans excès infrarouge, p-valeurs empiriques | oui |
 | `positive_controls` | Classes de variables connues et leur ordre attendu | oui |
 | `injection` | Occultations d'essaim simulées et efficacité de détection | oui |
@@ -169,3 +170,21 @@ deux grilles diffèrent d'au plus 0,05, et l'efficacité ne baisse jamais de plu
 quand la fraction de couverture augmente. Les cases marquées `*` (efficacité ≥ 0,95) sont
 les essaims exclus si le candidat est calme. Sur 20 processeurs, les deux grilles sur
 1 000 étoiles témoins prennent une vingtaine de minutes.
+
+## Pente de couleur de Mie
+
+`mie-color-slope` calcule la pente de couleur des creux ΔBP/ΔRP de grains sphériques de
+silicate astronomique de Draine 2003 en fonction de leur rayon ([ADR 0005](../decisions/0005-mie-colour-slope.md)).
+Pour un creux bien moins profond que l'étoile, la baisse en magnitude dans une bande est
+proportionnelle à Q_ext moyenné sur la bande, pondéré par la bande passante et le flux de
+photons de l'étoile (un corps noir, 3000 et 6000 K par défaut). Hors de la règle de
+décision pré-enregistrée.
+
+| Rayon (µm) | 0,01 | 0,1 | 0,32 | 0,46 | 1 | ≥ 1,2 |
+|---|---|---|---|---|---|---|
+| ΔBP/ΔRP (3000 K) | 1,39 | 3,00 | 1,04 | 0,65 | 0,87 | 0,96–0,99 |
+
+Les grains à partir d'environ 1,2 µm sont gris à 0,05 près. Une taille unique passe aussi
+par 1 vers 0,3 µm et assombrit davantage RP que BP vers 0,4–1 µm ; une distribution de
+tailles lisserait ces résonances. Une pente grise exclut donc les petits grains et une
+poussière de type interstellaire, pas toutes les populations de grains.

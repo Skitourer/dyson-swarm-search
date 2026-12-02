@@ -20,6 +20,7 @@ flowchart LR
 | `variability` | Light-curve statistics | yes |
 | `epoch_photometry` | Gaia DataLink transits into simultaneous G, BP, RP | yes |
 | `identifiers` | Gaia DR3 to DR4 source correspondence | yes |
+| `mie` | Mie extinction of grains and their BP/RP dimming ratio | yes |
 | `control_sample` | Matched control stars without infrared excess, empirical p-values | yes |
 | `positive_controls` | Known variable classes and their expected ordering | yes |
 | `injection` | Simulated swarm occultations and detection efficiency | yes |
@@ -156,3 +157,20 @@ pre-registered criteria: the two grids differ by at most 0.05, and the efficienc
 falls by more than 0.05 when the covering fraction increases. Cells marked `*` (efficiency
 ≥ 0.95) are the swarms excluded if the candidate is quiet. On 20 CPUs both grids on 1,000
 control stars take about twenty minutes.
+
+## Mie colour slope
+
+`mie-color-slope` computes the dip colour slope ΔBP/ΔRP of spherical grains of Draine
+2003 astronomical silicate versus their radius ([ADR 0005](../decisions/0005-mie-colour-slope.md)).
+For a dip much shallower than the star, the magnitude drop in a band is proportional to
+Q_ext averaged over the band, weighted by the passband and the stellar photon rate (a
+black body, 3000 and 6000 K by default). Not part of the pre-registered decision rule.
+
+| Radius (µm) | 0.01 | 0.1 | 0.32 | 0.46 | 1 | ≥ 1.2 |
+|---|---|---|---|---|---|---|
+| ΔBP/ΔRP (3000 K) | 1.39 | 3.00 | 1.04 | 0.65 | 0.87 | 0.96–0.99 |
+
+Grains from about 1.2 µm up are grey within 0.05. A single size also crosses 1 near
+0.3 µm and dims RP more than BP around 0.4–1 µm; a size distribution would smooth these
+resonances. A grey slope therefore excludes small grains and interstellar-like dust, not
+every grain population.
