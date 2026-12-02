@@ -92,3 +92,7 @@ written pass criterion fixed before the corresponding data are looked at.
 
 Either candidates worth follow-up, or upper limits on swarm occultations in the solar
 neighbourhood. Both are publishable: a research note first, then a full paper.
+
+For the full paper, compute with Mie theory the BP-over-RP dimming ratio as a function of
+grain size, to state the smallest grain size Gaia colours can tell from opaque elements;
+the pre-registered grey test only uses the two literature bounds (1 and 1.7).
