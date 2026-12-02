@@ -21,6 +21,7 @@ flowchart LR
 | `epoch_photometry` | Pivot des lignes Gaia DataLink en G, BP, RP simultanés | oui |
 | `control_sample` | Étoiles témoins appariées sans excès infrarouge, p-valeurs empiriques | oui |
 | `positive_controls` | Classes de variables connues et leur ordre attendu | oui |
+| `injection` | Occultations d'essaim simulées et efficacité de détection | oui |
 | `adql` | Chaînes ADQL validées | oui |
 | `config` | Variables d'environnement | lit l'environnement |
 | `archive` | Gaia TAP et DataLink via astroquery, cache Parquet | réseau, fichiers |
@@ -86,3 +87,26 @@ aucun seuil :
 
 Les régions par objet (seuils) sont laissées au pré-enregistrement, une fois ces
 distributions connues.
+
+## Injection et récupération
+
+`injection-recovery LABEL` injecte des essaims simulés dans les étoiles témoins d'un
+candidat et mesure la fraction détectée (plan de recherche, étape 3).
+
+- **Modèle d'essaim.** Des éléments opaques, masquant chacun une fraction *a* du disque
+  stellaire, passent indépendamment sur la ligne de visée et y restent le temps d'une
+  traversée fixé par la vitesse képlérienne (rayon, masse de l'étoile et orbite en
+  options ; 0,3 R☉, 0,3 M☉, 0,1 ua par défaut). Le nombre d'éléments devant l'étoile suit
+  une loi de Poisson de moyenne γ / *a* : pour de petits éléments, la fraction masquée
+  moyenne vaut la fraction de couverture γ. Des époques proches partagent des éléments,
+  donc les paires Gaia à 106 minutes sont corrélées comme il se doit. L'assombrissement est
+  gris ; l'assombrissement centre-bord est négligé.
+- **Détection.** La même règle que l'échantillon témoin : une statistique de p-valeur
+  empirique au plus α / 5 face aux étoiles non injectées (α = 0,01 par défaut), chaque
+  étoile n'étant comparée qu'aux autres.
+- **Grille.** γ de 0,001 à 0,3 et *a* de 10⁻⁴ à 10. De nombreux petits éléments donnent un
+  assombrissement constant que la variabilité ne peut pas détecter ; de rares grands
+  éléments donnent des creux profonds.
+
+La notation coûte environ 0,35 s par courbe de lumière, surtout le périodogramme : une
+grille complète sur 1 000 étoiles témoins prend quelques heures.

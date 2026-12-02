@@ -9,7 +9,7 @@ from astropy.table import Table
 
 from dyson_swarm_search import archive, cli
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
-from tests.conftest import make_epoch_table
+from tests.conftest import make_epoch_table, star_rows
 
 
 def test_pivot_drops_rejected_and_incomplete_transits(rng: np.random.Generator) -> None:
@@ -79,35 +79,6 @@ def test_cli_lists_viable_candidates(capsys: pytest.CaptureFixture[str]) -> None
     assert [line[0] for line in lines] == list("ADEFHIJ")
 
 
-def _star_rows(source_ids: list[int], rng: np.random.Generator) -> Table:
-    """Return fictitious Gaia + AllWISE rows of stars that all match each other."""
-    size = len(source_ids)
-    w1 = rng.normal(11.0, 0.3, size)
-    return Table(
-        {
-            "source_id": source_ids,
-            "parallax": np.full(size, 10.0),
-            "parallax_over_error": np.full(size, 50.0),
-            "ruwe": np.full(size, 1.0),
-            "ecl_lat": -30.0 + rng.uniform(-1, 1, size),
-            "phot_g_n_obs": 400.0 + rng.uniform(-20, 20, size),
-            "phot_g_mean_mag": 15.0 + rng.uniform(-0.3, 0.3, size),
-            "phot_bp_mean_mag": np.full(size, 17.0),
-            "phot_rp_mean_mag": np.full(size, 14.5),
-            # Isolated-star value of the BP/RP excess factor at BP-RP = 2.5.
-            "phot_bp_rp_excess_factor": np.full(size, 1.4066),
-            "w1mpro": w1,
-            "w1mpro_error": np.full(size, 0.02),
-            "w3mpro": w1 - 0.2 + rng.normal(0, 0.03, size),
-            "w3mpro_error": np.full(size, 0.03),
-            "w4mpro": w1 - 0.3 + rng.normal(0, 0.05, size),
-            "w4mpro_error": np.full(size, 0.05),
-            "cc_flags": ["0000"] * size,
-            "ext_flag": np.zeros(size, dtype=np.int64),
-        }
-    )
-
-
 def test_cli_ranks_candidates_against_control_sample(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -120,8 +91,8 @@ def test_cli_ranks_candidates_against_control_sample(
     def fake_run(adql: str) -> Table:
         queries.append(adql)
         if "IN (" in adql:
-            return _star_rows([candidate_id], rng)
-        return _star_rows(list(range(100, 130)), rng)
+            return star_rows([candidate_id], rng)
+        return star_rows(list(range(100, 130)), rng)
 
     def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
         # Source 101 has too few epochs to be scored and must be skipped.
@@ -148,7 +119,7 @@ def test_cli_control_reports_missing_candidate(
     rng: np.random.Generator,
 ) -> None:
     def fake_run(adql: str) -> Table:
-        return _star_rows([5], rng)
+        return star_rows([5], rng)
 
     monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(archive, "run_gaia_query", fake_run)

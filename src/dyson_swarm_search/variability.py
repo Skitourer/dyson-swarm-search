@@ -117,7 +117,9 @@ def dip_color_slope(bp_flux: ArrayLike, rp_flux: ArrayLike) -> float:
     """
     bp_dimming = _dimming_magnitudes(bp_flux)
     rp_dimming = _dimming_magnitudes(rp_flux)
-    dimmed = (bp_dimming > 0) & (rp_dimming > 0)
+    # A fully hidden star has no finite magnitude; such epochs carry no colour information.
+    dimmed = np.isfinite(bp_dimming) & np.isfinite(rp_dimming)
+    dimmed &= (bp_dimming > 0) & (rp_dimming > 0)
     if not np.any(dimmed):
         return float("nan")
     return float(np.sum(bp_dimming[dimmed] * rp_dimming[dimmed]) / np.sum(rp_dimming[dimmed] ** 2))
@@ -147,4 +149,5 @@ def score_light_curve(light_curve: LightCurve) -> VariabilityScore:
 def _dimming_magnitudes(flux: ArrayLike) -> FloatArray:
     """Return how much fainter each epoch is than the median, in magnitudes (positive = dimmer)."""
     array = np.asarray(flux, dtype=np.float64)
-    return 2.5 * np.log10(np.median(array) / array)
+    with np.errstate(divide="ignore"):
+        return 2.5 * np.log10(np.median(array) / array)

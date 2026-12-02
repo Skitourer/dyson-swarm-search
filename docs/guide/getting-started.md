@@ -29,6 +29,7 @@ uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # variability statistics
 uv run dyson-swarm-search control D I           # p-values against matched stars
 uv run dyson-swarm-search positive-controls     # known variables, expected ordering
+uv run dyson-swarm-search injection-recovery D  # detection efficiency of simulated swarms
 ```
 
 Without labels, `query`, `fetch-light-curves`, `score` and `control` use the candidates whose infrared
