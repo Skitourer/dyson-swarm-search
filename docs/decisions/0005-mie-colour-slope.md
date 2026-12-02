@@ -7,10 +7,10 @@
   spheres of Draine 2003 astronomical silicate; Q_ext is averaged over the official Gaia
   EDR3 BP and RP passbands (Riello et al. 2021), weighted by the photon rate of a black
   body. Both reference files are downloaded once from their publishers into the cache.
-- **Consequences**: no new dependency; the code agrees with Wiscombe's small-particle formulas (1980) and
-  the asymptotic mean of Nussenzveig & Wiscombe (1980);
-  third-party data stay out of the repository. A single grain size is assumed, which
-  shows resonances that a size distribution would smooth; that is a possible extension.
+- **Consequences**: no new dependency; the code agrees with Wiscombe's small-particle
+  formulas (1980) and the asymptotic mean of Nussenzveig & Wiscombe (1980); third-party
+  data stay out of the repository. A single grain size shows resonances; the MRN
+  power-law size distribution (option `--size-distribution`) smooths them.
 - **Rejected**: miepython or PyMieScatt (a dependency for about 40 lines); one effective
   wavelength per band (no citable value, and it ignores the band shapes); committing the
   passband and dielectric tables (licences of third-party data).

@@ -189,3 +189,50 @@ def test_cli_prints_color_slope_table(
     assert len(lines) == 2 + 37
     assert lines[-1].startswith("10.0000")
     assert lines[-1].endswith("grey")
+
+
+def test_narrow_size_distribution_matches_single_size() -> None:
+    bp, rp = narrow_band(0.5), narrow_band(0.8)
+    single = mie.color_slope(0.3, lambda _: CONSTANT_INDEX, bp, rp, 3000.0)
+    narrow = mie.size_distribution_color_slopes(
+        [0.3], lambda _: CONSTANT_INDEX, bp, rp, 3000.0, min_radius_micron=0.2999
+    )
+    assert narrow[0] == pytest.approx(single, rel=1e-3)
+
+
+def test_tiny_grain_distribution_keeps_the_rayleigh_ratio() -> None:
+    slopes = mie.size_distribution_color_slopes(
+        [0.002],
+        lambda _: CONSTANT_INDEX,
+        narrow_band(0.5),
+        narrow_band(0.8),
+        3000.0,
+        min_radius_micron=0.0005,
+    )
+    assert slopes[0] == pytest.approx(0.8 / 0.5, rel=0.01)
+
+
+def test_size_distribution_rejects_inverted_bounds() -> None:
+    with pytest.raises(ValueError, match="maximum radius"):
+        mie.size_distribution_color_slopes(
+            [0.001], lambda _: CONSTANT_INDEX, narrow_band(0.5), narrow_band(0.8), 3000.0
+        )
+
+
+def test_cli_prints_size_distribution_tables(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fake_download(url: str) -> bytes:
+        if url == archive.GAIA_PASSBANDS_URL:
+            return zipped(archive.GAIA_PASSBANDS_MEMBER, PASSBAND_TEXT)
+        return DRAINE_TEXT.encode()
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(archive, "download", fake_download)
+    command = ["mie-color-slope", "--size-distribution", "--temperature", "3000"]
+    assert cli.main(command) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1].startswith("dn/da ~ a^-3.5, from a_min = 0.005 um")
+    assert lines[2].split() == ["a_max_um", "T=3000"]
+    assert lines[12].startswith("dn/da ~ a^-3.5, up to a_max = 10.0 um")
+    assert len(lines) == 1 + 2 + 9 + 2 + 8

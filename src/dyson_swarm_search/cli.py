@@ -4,7 +4,7 @@ import argparse
 import dataclasses
 import os
 import sys
-from collections.abc import Generator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from functools import partial
@@ -179,6 +179,11 @@ def _parser() -> argparse.ArgumentParser:
         type=_positive_float,
         default=None,
         help="mark radii whose ratio lies within this distance of 1 (grey)",
+    )
+    mie_command.add_argument(
+        "--size-distribution",
+        action="store_true",
+        help="power-law grain sizes (MRN, dn/da ~ a^-3.5) instead of a single size",
     )
     mie_command.set_defaults(handler=_compute_mie_color_slope)
     return parser
@@ -605,6 +610,12 @@ if __name__ == "__main__":  # pragma: no cover
 # Grain radii from 0.01 to 10 micron, 12 per decade: from Rayleigh grains to elements far
 # larger than the wavelength.
 _MIE_RADII_MICRON = tuple(10 ** (exponent / 12) for exponent in range(-24, 13))
+# Size-distribution tables: largest grains from just above the MRN smallest grains to the
+# largest single radius above, and smallest grains up to a few microns (beyond which the
+# single-size table already shows grey dimming).
+_MIE_LARGEST_RADIUS_MICRON = 10.0
+_MIE_MAX_RADII_MICRON = (0.01, 0.03, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0)
+_MIE_MIN_RADII_MICRON = (0.01, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0)
 # M dwarfs (most candidates) to Sun-like stars; the ratio barely depends on it.
 _MIE_DEFAULT_TEMPERATURES_K = (3000.0, 6000.0)
 # The passbands are tabulated every 1 nm; resampling every 2 nm halves the computing time
@@ -630,12 +641,46 @@ def _compute_mie_color_slope(arguments: argparse.Namespace, settings: Settings) 
     bp, rp = (mie.resampled(passbands[name], _MIE_PASSBAND_STEP_MICRON) for name in ("BP", "RP"))
     temperatures = arguments.temperature or list(_MIE_DEFAULT_TEMPERATURES_K)
     print("Astronomical silicate (Draine 2003), Gaia EDR3 passbands, Delta BP / Delta RP")
+    if arguments.size_distribution:
+        _print_size_distribution_slopes(index, bp, rp, temperatures, arguments.tolerance)
+        return 0
     print("radius_um  " + "  ".join(f"T={t:<7.0f}" for t in temperatures))
     for radius in _MIE_RADII_MICRON:
         slopes = [mie.color_slope(radius, index, bp, rp, t) for t in temperatures]
-        grey = arguments.tolerance is not None and all(
-            abs(slope - 1) <= arguments.tolerance for slope in slopes
-        )
-        cells = "  ".join(f"{slope:<9.3f}" for slope in slopes)
-        print(f"{radius:<9.4f}  {cells}{'  grey' if grey else ''}")
+        _print_slope_row(f"{radius:<9.4f}", slopes, arguments.tolerance)
     return 0
+
+
+def _print_size_distribution_slopes(
+    index: Callable[[float], complex],
+    bp: mie.Passband,
+    rp: mie.Passband,
+    temperatures: Sequence[float],
+    tolerance: float | None,
+) -> None:
+    """Print the ratio versus the largest grains (MRN smallest), then versus the smallest."""
+    header = "  ".join(f"T={t:<7.0f}" for t in temperatures)
+    print(f"dn/da ~ a^-{mie.MRN_POWER_LAW_INDEX}, from a_min = {mie.MRN_MIN_RADIUS_MICRON} um")
+    print(f"a_max_um   {header}")
+    by_temperature = [
+        mie.size_distribution_color_slopes(_MIE_MAX_RADII_MICRON, index, bp, rp, t)
+        for t in temperatures
+    ]
+    for row, max_radius in enumerate(_MIE_MAX_RADII_MICRON):
+        _print_slope_row(f"{max_radius:<9.4f}", [s[row] for s in by_temperature], tolerance)
+    print(f"dn/da ~ a^-{mie.MRN_POWER_LAW_INDEX}, up to a_max = {_MIE_LARGEST_RADIUS_MICRON} um")
+    print(f"a_min_um   {header}")
+    for min_radius in _MIE_MIN_RADII_MICRON:
+        slopes = [
+            mie.size_distribution_color_slopes(
+                [_MIE_LARGEST_RADIUS_MICRON], index, bp, rp, t, min_radius_micron=min_radius
+            )[0]
+            for t in temperatures
+        ]
+        _print_slope_row(f"{min_radius:<9.4f}", slopes, tolerance)
+
+
+def _print_slope_row(label: str, slopes: Sequence[float], tolerance: float | None) -> None:
+    grey = tolerance is not None and all(abs(slope - 1) <= tolerance for slope in slopes)
+    cells = "  ".join(f"{slope:<9.3f}" for slope in slopes)
+    print(f"{label}  {cells}{'  grey' if grey else ''}")

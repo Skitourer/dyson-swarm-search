@@ -7,7 +7,7 @@ opaque elements (research plan, Expected outcome).
 """
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -212,3 +212,57 @@ def resampled(band: Passband, step_micron: float) -> Passband:
     """Return the passband sampled every step_micron, to bound the Mie computing time."""
     grid = np.arange(band.wavelength_micron[0], band.wavelength_micron[-1], step_micron)
     return Passband(grid, np.interp(grid, band.wavelength_micron, band.response))
+
+
+# Interstellar grain size distribution of Mathis, Rumpl & Nordsieck 1977 (MRN): dn/da
+# proportional to a^-3.5 between 50 angstrom and 0.25 micron, as restated by Weingartner &
+# Draine 2001 (ApJ 548, 296, eq. 1).
+MRN_POWER_LAW_INDEX: Final = 3.5
+MRN_MIN_RADIUS_MICRON: Final = 0.005
+MRN_MAX_RADIUS_MICRON: Final = 0.25
+
+
+def size_distribution_color_slopes(
+    max_radii_micron: Sequence[float],
+    refractive_index: Callable[[float], complex],
+    bp: Passband,
+    rp: Passband,
+    temperature_k: float,
+    power_law_index: float = MRN_POWER_LAW_INDEX,
+    min_radius_micron: float = MRN_MIN_RADIUS_MICRON,
+    points_per_decade: int = 48,
+) -> list[float]:
+    """Return the BP/RP dimming ratio of a power-law size distribution, per maximum radius.
+
+    Grains follow dn/da proportional to a^-p from the minimum radius to each maximum
+    radius. The extinction in a band is the size integral of pi a^2 Q_ext weighted by dn/da;
+    band averaging and size integration commute, so each radius is band-averaged once and
+    the integral runs on a logarithmic grid (da = a d ln a).
+    """
+    if not max_radii_micron or min(max_radii_micron) <= min_radius_micron:
+        raise ValueError("every maximum radius must exceed the minimum radius")
+    if points_per_decade < 1:
+        raise ValueError("points_per_decade must be positive")
+    decades = math.log10(max(max_radii_micron) / min_radius_micron)
+    steps = max(2, math.ceil(decades * points_per_decade) + 1)
+    # Each maximum radius is a grid node, so that truncation does not depend on the grid.
+    radii = np.union1d(
+        np.geomspace(min_radius_micron, max(max_radii_micron), steps), np.asarray(max_radii_micron)
+    )
+    weights = radii ** (3.0 - power_law_index)
+    bp_extinction = np.array(
+        [band_extinction(a, refractive_index, bp, temperature_k) for a in radii]
+    )
+    rp_extinction = np.array(
+        [band_extinction(a, refractive_index, rp, temperature_k) for a in radii]
+    )
+    slopes: list[float] = []
+    for max_radius in max_radii_micron:
+        inside = radii <= max_radius * (1 + 1e-9)
+        slopes.append(
+            float(
+                np.trapezoid(weights[inside] * bp_extinction[inside], np.log(radii[inside]))
+                / np.trapezoid(weights[inside] * rp_extinction[inside], np.log(radii[inside]))
+            )
+        )
+    return slopes

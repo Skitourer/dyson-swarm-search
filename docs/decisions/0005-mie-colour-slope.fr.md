@@ -9,10 +9,11 @@
   bandes passantes BP et RP officielles de Gaia EDR3 (Riello et al. 2021), pondéré par le
   flux de photons d'un corps noir. Les deux fichiers de référence sont téléchargés une
   fois chez leurs éditeurs, dans le cache.
-- **Conséquences** : aucune nouvelle dépendance ; le code concorde avec les formules des petites particules
-  de Wiscombe (1980) et la moyenne asymptotique de Nussenzveig & Wiscombe (1980) ; les données de tiers restent hors du dépôt. Une taille de grain
-  unique est supposée, ce qui fait apparaître des résonances qu'une distribution de
-  tailles lisserait ; c'est une extension possible.
+- **Conséquences** : aucune nouvelle dépendance ; le code concorde avec les formules des
+  petites particules de Wiscombe (1980) et la moyenne asymptotique de Nussenzveig &
+  Wiscombe (1980) ; les données de tiers restent hors du dépôt. Une taille unique fait
+  apparaître des résonances ; la distribution de tailles en loi de puissance MRN (option
+  `--size-distribution`) les lisse.
 - **Rejeté** : miepython ou PyMieScatt (une dépendance pour une quarantaine de lignes) ;
   une longueur d'onde effective par bande (pas de valeur citable, et elle ignore la forme
   des bandes) ; versionner les tables de bandes passantes et de fonction diélectrique
