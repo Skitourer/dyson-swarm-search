@@ -39,7 +39,32 @@ def rng() -> np.random.Generator:
 
 
 def make_epoch_table(source_id: int, rng: np.random.Generator) -> Table:
-    """Return fictitious long-format epoch photometry like Gaia DataLink serves it."""
+    """Return fictitious epoch photometry as the archive module caches it.
+
+    Same layout as the Gaia DataLink DATAMODEL_STANDARD structure, with the per-CCD flags
+    already split into one column per CCD.
+    """
+    light_curve = make_light_curve(rng, dip_depth=0.05, dip_every=4)
+    size = len(light_curve.times_day)
+    columns: dict[str, object] = {
+        "transit_id": np.arange(size, dtype=np.int64),
+        "g_n_obs": np.full(size, 9),
+        "g_obs_time": light_curve.times_day,
+        "g_flux": light_curve.g_flux,
+        "g_flux_error": light_curve.g_flux_error,
+        "bp_obs_time": light_curve.times_day,
+        "bp_flux": light_curve.bp_flux,
+        "rp_obs_time": light_curve.times_day,
+        "rp_flux": light_curve.rp_flux,
+    }
+    for index in range(12):
+        columns[f"phot_ccd_proc_flags_{index}"] = np.zeros(size, dtype=np.int16)
+    columns["source_id"] = np.full(size, source_id, dtype=np.int64)
+    return Table(columns)
+
+
+def make_long_epoch_table(source_id: int, rng: np.random.Generator) -> Table:
+    """Return fictitious epoch photometry in the retired INDIVIDUAL structure (long format)."""
     light_curve = make_light_curve(rng, dip_depth=0.05, dip_every=4)
     rows: dict[str, list[object]] = {
         name: []

@@ -1,6 +1,8 @@
 """Integration tests of the archive cache and the CLI, with the network replaced by fakes."""
 
 from pathlib import Path
+from types import SimpleNamespace
+from typing import ClassVar
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -9,11 +11,54 @@ from astropy.table import Table
 
 from dyson_swarm_search import archive, cli
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
-from tests.conftest import make_epoch_table, star_rows
+from tests.conftest import make_epoch_table, make_long_epoch_table, star_rows
 
 
-def test_pivot_drops_rejected_and_incomplete_transits(rng: np.random.Generator) -> None:
+def test_standard_structure_drops_rejected_transits(rng: np.random.Generator) -> None:
     table = make_epoch_table(7, rng)
+    table["g_n_obs"][0] = 0  # every AF flux discarded
+    table["phot_ccd_proc_flags_10"][1] = 1 << 6  # BP excluded by pre-filtering
+    table["rp_flux"][2] = np.nan
+    table["phot_ccd_proc_flags_11"][3] = 1 << 7  # outlier rejection only: kept
+    light_curve = light_curve_from_epoch_rows(archive.table_columns(table))
+    assert len(light_curve.times_day) == 117
+    assert np.all(np.diff(light_curve.times_day) >= 0)
+
+
+def test_flatten_splits_per_ccd_flags() -> None:
+    table = Table({"g_flux": [1.0, 2.0], "flags": [[1, 2, 3], [4, 5, 6]]})
+    flat = archive.flatten_array_columns(table)
+    assert flat.colnames == ["g_flux", "flags_0", "flags_1", "flags_2"]
+    assert archive.table_columns(flat)["flags_2"].tolist() == [3, 6]
+
+
+def test_fetch_reads_source_id_parameter(
+    monkeypatch: pytest.MonkeyPatch, rng: np.random.Generator
+) -> None:
+    served = make_epoch_table(0, rng)
+    served.remove_column("source_id")
+
+    class FakeVotable:
+        params: ClassVar = [SimpleNamespace(name="source_id", value=123)]
+
+        def to_table(self) -> Table:
+            return served
+
+    class FakeGaia:
+        def load_data(self, **options: object) -> dict[str, list[FakeVotable]]:
+            assert options["data_structure"] == "DATAMODEL_STANDARD"
+            return {"EPOCH_PHOTOMETRY-Gaia DR4 123.xml": [FakeVotable()]}
+
+    monkeypatch.setattr(archive, "_gaia_client", FakeGaia)
+    tables = archive.fetch_gaia_epoch_photometry([123], "Gaia DR4")
+    assert list(tables) == [123]
+    assert set(archive.table_columns(tables[123])["source_id"].tolist()) == {123}
+
+
+def test_long_structure_drops_rejected_and_incomplete_transits(
+    rng: np.random.Generator,
+) -> None:
+    table = make_long_epoch_table(7, rng)
     table["rejected_by_photometry"][0] = True  # G of transit 0
     table.remove_row(5)  # RP of transit 1
     light_curve = light_curve_from_epoch_rows(archive.table_columns(table))
@@ -97,7 +142,7 @@ def test_cli_ranks_candidates_against_control_sample(
     def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
         # Source 101 has too few epochs to be scored and must be skipped.
         tables = {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
-        tables[101] = Table(tables[101][:15])
+        tables[101] = Table(tables[101][:5])
         return tables
 
     monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
