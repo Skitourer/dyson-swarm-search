@@ -108,3 +108,73 @@ def test_cli_lists_viable_candidates(capsys: pytest.CaptureFixture[str]) -> None
     assert cli.main(["candidates", "--viable"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [line[0] for line in lines] == list("ADEFHIJ")
+
+
+def _star_rows(source_ids: list[int], rng: np.random.Generator) -> Table:
+    """Return fictitious Gaia + AllWISE rows of stars that all match each other."""
+    size = len(source_ids)
+    w1 = rng.normal(11.0, 0.3, size)
+    return Table(
+        {
+            "source_id": source_ids,
+            "ra": 120.0 + rng.uniform(-1, 1, size),
+            "dec": -30.0 + rng.uniform(-1, 1, size),
+            "parallax": np.full(size, 10.0),
+            "phot_g_mean_mag": 15.0 + rng.uniform(-0.3, 0.3, size),
+            "phot_bp_mean_mag": np.full(size, 17.0),
+            "phot_rp_mean_mag": np.full(size, 14.5),
+            "w1mpro": w1,
+            "w3mpro": w1 - 0.2 + rng.normal(0, 0.03, size),
+            "w4mpro": w1 - 0.3 + rng.normal(0, 0.05, size),
+        }
+    )
+
+
+def test_cli_ranks_candidates_against_control_sample(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    candidate_id = 2660349163149053824  # candidate D
+    queries: list[str] = []
+
+    def fake_run(adql: str) -> Table:
+        queries.append(adql)
+        if "IN (" in adql:
+            return _star_rows([candidate_id], rng)
+        return _star_rows(list(range(100, 130)), rng)
+
+    def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        # Source 101 has too few epochs to be scored and must be skipped.
+        tables = {source_id: _epoch_table(source_id, rng) for source_id in source_ids}
+        tables[101] = Table(tables[101][:15])
+        return tables
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+    monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
+
+    assert cli.main(["control", "D", "--size", "20"]) == 0
+    captured = capsys.readouterr()
+    lines = captured.out.splitlines()
+    assert len(lines) == 2
+    assert lines[1].split()[:2] == ["D", "19"]
+    assert len(queries) == 2
+
+
+def test_cli_control_reports_missing_candidate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    def fake_run(adql: str) -> Table:
+        return _star_rows([5], rng)
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+    assert cli.main(["control", "D", "I"]) == 1
+    assert "not in the Gaia query result" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.main(["control", "--size", "0"])

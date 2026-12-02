@@ -27,9 +27,10 @@ uv run dyson-swarm-search candidates            # candidats publiés A à J
 uv run dyson-swarm-search query D I             # photométrie Gaia + AllWISE
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # statistiques de variabilité
+uv run dyson-swarm-search control D I           # percentiles face aux étoiles appariées
 ```
 
-Sans étiquettes, `query`, `fetch-light-curves` et `score` utilisent les candidats dont
+Sans étiquettes, `query`, `fetch-light-curves`, `score` et `control` utilisent les candidats dont
 l'excès infrarouge n'est pas encore expliqué par une source d'arrière-plan. Les
 téléchargements sont mis en cache : une seconde exécution lit les fichiers Parquet de
 `DSS_DATA_DIR` au lieu de l'archive.
