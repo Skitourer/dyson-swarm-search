@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from astropy.table import Table
 
 from dyson_swarm_search.variability import LightCurve
 
@@ -35,3 +36,34 @@ def make_light_curve(
 @pytest.fixture
 def rng() -> np.random.Generator:
     return np.random.default_rng(seed=20261202)
+
+
+def make_epoch_table(source_id: int, rng: np.random.Generator) -> Table:
+    """Return fictitious long-format epoch photometry like Gaia DataLink serves it."""
+    light_curve = make_light_curve(rng, dip_depth=0.05, dip_every=4)
+    rows: dict[str, list[object]] = {
+        name: []
+        for name in (
+            "source_id",
+            "transit_id",
+            "band",
+            "time",
+            "flux",
+            "flux_error",
+            "rejected_by_photometry",
+        )
+    }
+    for index, time in enumerate(light_curve.times_day):
+        for band, flux in (
+            ("G", light_curve.g_flux[index]),
+            ("BP", light_curve.bp_flux[index]),
+            ("RP", light_curve.rp_flux[index]),
+        ):
+            rows["source_id"].append(source_id)
+            rows["transit_id"].append(index)
+            rows["band"].append(band)
+            rows["time"].append(time)
+            rows["flux"].append(flux)
+            rows["flux_error"].append(0.002)
+            rows["rejected_by_photometry"].append(False)
+    return Table(rows)

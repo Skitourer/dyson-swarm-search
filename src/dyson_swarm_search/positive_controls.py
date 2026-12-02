@@ -1,0 +1,103 @@
+"""Positive controls: variable stars of known nature that the statistics must tell apart (pure).
+
+Scientific validation, step 3 of the research plan. Gaia DR3 published epoch photometry for
+the sources it classified as variable (Eyer et al. 2023, A&A 674, A13), so eclipsing
+binaries, spotted rotators and young stellar objects can be scored before DR4. The checks
+below compare class medians only: they follow from the working hypothesis of the
+variability module and need no threshold, so they cannot be tuned to pass.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass
+from enum import StrEnum
+from typing import Final
+
+import numpy as np
+
+from dyson_swarm_search.variability import VariabilityScore
+
+
+class ReferenceClass(StrEnum):
+    """Classes of known variables used as positive controls."""
+
+    ECLIPSING_BINARY = "eclipsing_binary"
+    ROTATION_MODULATION = "rotation_modulation"
+    YOUNG_STELLAR_OBJECT = "young_stellar_object"
+    BOYAJIAN_STAR = "boyajian_star"
+
+
+# Position of KIC 8462852 (Boyajian et al. 2016, MNRAS 457, 3988), J2000, in degrees; the
+# star is resolved in the Gaia archive by a cone search around it.
+BOYAJIAN_STAR_RA_DEG: Final = 301.564387
+BOYAJIAN_STAR_DEC_DEG: Final = 44.456886
+
+ClassMedians = dict[ReferenceClass, dict[str, float]]
+
+
+@dataclass(frozen=True, slots=True)
+class Prediction:
+    """Expected ordering of two class medians, and whether the data follow it."""
+
+    description: str
+    lower: tuple[ReferenceClass, str]
+    higher: tuple[ReferenceClass, str]
+
+    def outcome(self, medians: ClassMedians) -> bool | None:
+        """Return True if lower < higher, False if not, None when a median is missing."""
+        lower = medians.get(self.lower[0], {}).get(self.lower[1], float("nan"))
+        higher = medians.get(self.higher[0], {}).get(self.higher[1], float("nan"))
+        if not (np.isfinite(lower) and np.isfinite(higher)):
+            return None
+        return lower < higher
+
+
+EB = ReferenceClass.ECLIPSING_BINARY
+SPOTS = ReferenceClass.ROTATION_MODULATION
+YSO = ReferenceClass.YOUNG_STELLAR_OBJECT
+
+PREDICTIONS: Final = (
+    Prediction(
+        "eclipses are more dip-dominated than spot modulation",
+        (EB, "dimming_asymmetry"),
+        (SPOTS, "dimming_asymmetry"),
+    ),
+    Prediction(
+        "eclipses dim more epochs than spot modulation",
+        (SPOTS, "dip_fraction"),
+        (EB, "dip_fraction"),
+    ),
+    Prediction(
+        "young stellar objects are less periodic than eclipsing binaries",
+        (YSO, "periodicity_power"),
+        (EB, "periodicity_power"),
+    ),
+    Prediction(
+        "young stellar objects are less periodic than spotted rotators",
+        (YSO, "periodicity_power"),
+        (SPOTS, "periodicity_power"),
+    ),
+    Prediction(
+        "dust dimming of young stellar objects is redder than eclipses",
+        (EB, "dip_color_slope"),
+        (YSO, "dip_color_slope"),
+    ),
+)
+
+
+def class_medians(scores: Mapping[ReferenceClass, Sequence[VariabilityScore]]) -> ClassMedians:
+    """Return the median of every statistic per class, ignoring undefined values."""
+    medians: ClassMedians = {}
+    for reference_class, class_scores in scores.items():
+        if not class_scores:
+            continue
+        rows = [asdict(score) for score in class_scores]
+        medians[reference_class] = {
+            name: _nan_median([float(row[name]) for row in rows]) for name in rows[0]
+        }
+    return medians
+
+
+def _nan_median(values: list[float]) -> float:
+    array = np.asarray(values, dtype=np.float64)
+    finite = array[np.isfinite(array)]
+    return float(np.median(finite)) if len(finite) else float("nan")

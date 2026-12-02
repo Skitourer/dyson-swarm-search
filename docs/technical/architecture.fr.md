@@ -20,6 +20,7 @@ flowchart LR
 | `variability` | Statistiques de courbe de lumière | oui |
 | `epoch_photometry` | Pivot des lignes Gaia DataLink en G, BP, RP simultanés | oui |
 | `control_sample` | Étoiles témoins appariées sans excès infrarouge, p-valeurs empiriques | oui |
+| `positive_controls` | Classes de variables connues et leur ordre attendu | oui |
 | `adql` | Chaînes ADQL validées | oui |
 | `config` | Variables d'environnement | lit l'environnement |
 | `archive` | Gaia TAP et DataLink via astroquery, cache Parquet | réseau, fichiers |
@@ -65,3 +66,23 @@ Les tolérances sont des choix de conception figés au pré-enregistrement et v�
 0,001, assez pour 7 candidats × 5 statistiques après correction de Bonferroni. Dans DR3,
 les étoiles témoins calmes n'ont pas de photométrie par époque : la commande devient utile
 avec DR4.
+
+## Témoins positifs
+
+`positive-controls` note des variables Gaia DR3 de nature connue (validation scientifique,
+étape 3) : des sous-ensembles aléatoires (`--per-class`, 100 par défaut) de binaires à
+éclipses (`vari_eclipsing_binary`), d'étoiles tachées en rotation
+(`vari_rotation_modulation`) et d'objets stellaires jeunes (`vari_classifier_result`,
+classe `YSO`), plus l'étoile de Boyajian trouvée par recherche conique. Elle vérifie des
+ordres entre médianes de classes qui découlent de l'hypothèse de travail et ne demandent
+aucun seuil :
+
+| Prédiction | Statistique |
+|---|---|
+| Éclipses plus dominées par les creux que la modulation par taches | `dimming_asymmetry` |
+| Éclipses assombrissant plus d'époques que la modulation par taches | `dip_fraction` |
+| Objets stellaires jeunes moins périodiques que les binaires à éclipses et les étoiles tachées | `periodicity_power` |
+| Assombrissement par la poussière des objets stellaires jeunes plus rouge que les éclipses | `dip_color_slope` |
+
+Les régions par objet (seuils) sont laissées au pré-enregistrement, une fois ces
+distributions connues.

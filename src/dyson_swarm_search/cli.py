@@ -5,7 +5,12 @@ import sys
 from collections.abc import Sequence
 
 from dyson_swarm_search import archive
-from dyson_swarm_search.adql import control_pool_query, sources_with_wise_query
+from dyson_swarm_search.adql import (
+    boyajian_star_query,
+    control_pool_query,
+    reference_variables_query,
+    sources_with_wise_query,
+)
 from dyson_swarm_search.candidates import (
     HEPHAISTOS_CANDIDATES,
     Candidate,
@@ -21,6 +26,11 @@ from dyson_swarm_search.control_sample import (
     swarm_like_p_values,
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
+from dyson_swarm_search.positive_controls import (
+    PREDICTIONS,
+    ReferenceClass,
+    class_medians,
+)
 from dyson_swarm_search.variability import VariabilityScore, score_light_curve
 
 _STATISTICS_HEADER = "excess_var  asymmetry  dip_frac  color_slope  period_power"
@@ -30,7 +40,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return its exit code."""
     arguments = _parser().parse_args(argv)
     settings = load_settings()
-    return arguments.handler(arguments, settings)
+    try:
+        return arguments.handler(arguments, settings)
+    except archive.DownloadLimitError as error:
+        print(f"Refused: {error}", file=sys.stderr)
+        return 2
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -69,6 +83,14 @@ def _parser() -> argparse.ArgumentParser:
         help="multiply every matching tolerance, e.g. 0.5 and 2 for the sensitivity test",
     )
     control.set_defaults(handler=_rank_against_controls)
+
+    positive = commands.add_parser(
+        "positive-controls", help="score known variables and check the expected class ordering"
+    )
+    positive.add_argument(
+        "--per-class", type=_positive_int, default=100, help="variables fetched per class"
+    )
+    positive.set_defaults(handler=_check_positive_controls)
     return parser
 
 
@@ -117,6 +139,7 @@ def _fetch_light_curves(arguments: argparse.Namespace, settings: Settings) -> in
         [candidate.gaia_dr3_source_id for candidate in candidates],
         settings.gaia_data_release,
         settings.data_dir,
+        max_downloads=settings.max_epoch_downloads,
     )
     print(f"{len(paths)} of {len(candidates)} light curves available in {settings.data_dir}")
     return 0 if len(paths) == len(candidates) else 1
@@ -128,6 +151,7 @@ def _score_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
         [candidate.gaia_dr3_source_id for candidate in candidates],
         settings.gaia_data_release,
         settings.data_dir,
+        max_downloads=settings.max_epoch_downloads,
     )
     print(f"label  epochs  {_STATISTICS_HEADER}")
     for candidate in candidates:
@@ -187,7 +211,10 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
 def _scores_by_source(source_ids: list[int], settings: Settings) -> dict[int, VariabilityScore]:
     """Score every source with usable epoch photometry; too short light curves are skipped."""
     paths = archive.cached_epoch_photometry(
-        source_ids, settings.gaia_data_release, settings.data_dir
+        source_ids,
+        settings.gaia_data_release,
+        settings.data_dir,
+        max_downloads=settings.max_epoch_downloads,
     )
     scores: dict[int, VariabilityScore] = {}
     for source_id, path in paths.items():
@@ -198,6 +225,49 @@ def _scores_by_source(source_ids: list[int], settings: Settings) -> dict[int, Va
             continue
         scores[source_id] = score_light_curve(light_curve)
     return scores
+
+
+def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) -> int:
+    ids_by_class: dict[ReferenceClass, list[int]] = {}
+    for reference_class in ReferenceClass:
+        query = (
+            boyajian_star_query(settings.gaia_schema)
+            if reference_class is ReferenceClass.BOYAJIAN_STAR
+            else reference_variables_query(
+                reference_class, settings.gaia_schema, arguments.per_class
+            )
+        )
+        rows = archive.read_columns(archive.cached_query(query, settings.data_dir))
+        ids_by_class[reference_class] = [int(source_id) for source_id in rows["source_id"]]
+    scores = _scores_by_source(
+        [source_id for ids in ids_by_class.values() for source_id in ids], settings
+    )
+    scores_by_class = {
+        reference_class: [scores[i] for i in ids if i in scores]
+        for reference_class, ids in ids_by_class.items()
+    }
+    medians = class_medians(scores_by_class)
+    print(f"class                 scored  {_STATISTICS_HEADER}  (medians)")
+    for reference_class, class_scores in scores_by_class.items():
+        values = medians.get(reference_class)
+        statistics = (
+            "no epoch photometry"
+            if values is None
+            else (
+                f"{values['excess_variance']:>10.2e}  {values['dimming_asymmetry']:>9.3f}  "
+                f"{values['dip_fraction']:>8.3f}  {values['dip_color_slope']:>11.3f}  "
+                f"{values['periodicity_power']:>12.3f}"
+            )
+        )
+        print(f"{reference_class.value:<20}  {len(class_scores):>6}  {statistics}")
+    print()
+    for prediction in PREDICTIONS:
+        outcome = prediction.outcome(medians)
+        verdict = {True: "PASS", False: "FAIL", None: "N/A "}[outcome]
+        print(f"{verdict}  {prediction.description}")
+    size_mb = archive.cache_size_bytes(settings.data_dir) / 1e6
+    print(f"\nCache: {size_mb:.1f} MB in {settings.data_dir}")
+    return 0
 
 
 if __name__ == "__main__":  # pragma: no cover

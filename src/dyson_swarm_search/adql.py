@@ -10,6 +10,11 @@ from dyson_swarm_search.control_sample import (
     MatchTolerance,
     StarProperties,
 )
+from dyson_swarm_search.positive_controls import (
+    BOYAJIAN_STAR_DEC_DEG,
+    BOYAJIAN_STAR_RA_DEG,
+    ReferenceClass,
+)
 
 _SCHEMA_PATTERN = re.compile(r"gaiadr\d")
 
@@ -126,4 +131,49 @@ def control_pool_query(
         "  AND w.w1mpro_error IS NOT NULL\n"
         f"  AND g.source_id <> {target.source_id}\n"
         "ORDER BY g.random_index"
+    )
+
+
+# Gaia DR3 variability tables of Eyer et al. 2023 (A&A 674, A13): one table per specific
+# object study, and the general classifier for classes without one.
+_REFERENCE_CLASS_SOURCES = {
+    ReferenceClass.ECLIPSING_BINARY: ("vari_eclipsing_binary", None),
+    ReferenceClass.ROTATION_MODULATION: ("vari_rotation_modulation", None),
+    ReferenceClass.YOUNG_STELLAR_OBJECT: ("vari_classifier_result", "v.best_class_name = 'YSO'"),
+}
+
+# Cone radius for resolving a named star: 5 arcsec covers J2000 positions moved by proper
+# motion to the Gaia epoch, while one magnitude range below keeps the right star.
+_NAMED_STAR_RADIUS_DEG = 5.0 / 3600.0
+
+
+def reference_variables_query(reference_class: ReferenceClass, schema: str, top: int) -> str:
+    """Return a query for a random subset of Gaia-classified variables of one class."""
+    checked_schema = _checked_schema(schema)
+    if reference_class not in _REFERENCE_CLASS_SOURCES:
+        raise ValueError(f"{reference_class} has no Gaia variability table")
+    if top <= 0:
+        raise ValueError("top must be positive")
+    table, condition = _REFERENCE_CLASS_SOURCES[reference_class]
+    where = f"WHERE {condition}\n" if condition else ""
+    return (
+        f"SELECT TOP {top} g.source_id, g.phot_g_mean_mag\n"
+        f"FROM {checked_schema}.gaia_source AS g\n"
+        f"JOIN {checked_schema}.{table} AS v ON v.source_id = g.source_id\n"
+        f"{where}"
+        "ORDER BY g.random_index"
+    )
+
+
+def boyajian_star_query(schema: str) -> str:
+    """Return a query resolving Boyajian's star (KIC 8462852, G about 11.7) in Gaia."""
+    checked_schema = _checked_schema(schema)
+    return (
+        "SELECT TOP 1 g.source_id, g.phot_g_mean_mag\n"
+        f"FROM {checked_schema}.gaia_source AS g\n"
+        "WHERE 1 = CONTAINS(POINT('ICRS', g.ra, g.dec),\n"
+        f"                 CIRCLE('ICRS', {BOYAJIAN_STAR_RA_DEG:.6f}, "
+        f"{BOYAJIAN_STAR_DEC_DEG:.6f}, {_NAMED_STAR_RADIUS_DEG:.6f}))\n"
+        "  AND g.phot_g_mean_mag BETWEEN 11.0 AND 12.5\n"
+        "ORDER BY g.phot_g_mean_mag"
     )

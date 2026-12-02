@@ -19,6 +19,7 @@ Copier `.env.example` en `.env` ou définir les variables dans le shell :
 |---|---|---|
 | `DSS_DATA_DIR` | `data` | Dossier de cache des résultats de requêtes et des courbes de lumière |
 | `DSS_GAIA_SCHEMA` | `gaiadr3` | Schéma de l'archive Gaia ; passer à `gaiadr4` dès que DR4 est public |
+| `DSS_MAX_EPOCH_DOWNLOADS` | `2000` | Nombre maximal de courbes de lumière qu'une commande peut télécharger ; au-delà, elle refuse de démarrer |
 
 ## Lancer
 
@@ -28,6 +29,7 @@ uv run dyson-swarm-search query D I             # photométrie Gaia + AllWISE
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # statistiques de variabilité
 uv run dyson-swarm-search control D I           # p-valeurs face aux étoiles témoins
+uv run dyson-swarm-search positive-controls     # variables connues, ordre attendu
 ```
 
 Sans étiquettes, `query`, `fetch-light-curves`, `score` et `control` utilisent les candidats dont
@@ -39,3 +41,13 @@ téléchargements sont mis en cache : une seconde exécution lit les fichiers Pa
     Dans DR3, la photométrie par époque n'existe que pour les sources classées variables :
     la plupart des candidats n'en ont donc pas. C'est normal : DR4 la publie pour toutes
     les sources.
+
+## Stockage
+
+Les courbes de lumière sont mises en cache en Parquet compressé, quelques dizaines de kilooctets chacune (estimation) :
+les 300 témoins positifs occupent quelques mégaoctets, un échantillon témoin complet
+(7 candidats × 1 000 étoiles) quelques centaines. Les commandes affichent la taille du cache
+et refusent de télécharger plus de courbes que `DSS_MAX_EPOCH_DOWNLOADS`. Pour les gros
+calculs, faire pointer `DSS_DATA_DIR` vers un disque de données, par exemple
+`DSS_DATA_DIR=D:/dyson-swarm-search-data`. Le cache peut être supprimé à tout moment : tout
+son contenu peut être retéléchargé.
