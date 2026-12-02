@@ -39,6 +39,7 @@ uv run dyson-swarm-search control D I           # p-valeurs face aux étoiles t�
 uv run dyson-swarm-search robustness D I        # idem, tolérances divisées et doublées
 uv run dyson-swarm-search positive-controls     # variables connues, ordre attendu
 uv run dyson-swarm-search injection-recovery D  # efficacité de détection d'essaims simulés
+uv run dyson-swarm-search mie-color-slope       # rapport BP/RP des grains de silicate
 ```
 
 Sans étiquettes, `query`, `fetch-light-curves`, `score` et `control` utilisent les candidats dont

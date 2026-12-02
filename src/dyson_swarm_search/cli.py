@@ -11,7 +11,7 @@ from functools import partial
 
 import numpy as np
 
-from dyson_swarm_search import archive
+from dyson_swarm_search import archive, mie
 from dyson_swarm_search.adql import (
     boyajian_star_query,
     control_pool_query,
@@ -163,6 +163,24 @@ def _parser() -> argparse.ArgumentParser:
     injection.add_argument("--seed", type=int, default=20261202)
     _add_workers_option(injection)
     injection.set_defaults(handler=_measure_detection_efficiency)
+
+    mie_command = commands.add_parser(
+        "mie-color-slope",
+        help="BP/RP dimming ratio of astronomical silicate grains versus grain radius",
+    )
+    mie_command.add_argument(
+        "--temperature",
+        type=_positive_float,
+        action="append",
+        help="black-body temperature of the star in K, repeatable (default: 3000 and 6000)",
+    )
+    mie_command.add_argument(
+        "--tolerance",
+        type=_positive_float,
+        default=None,
+        help="mark radii whose ratio lies within this distance of 1 (grey)",
+    )
+    mie_command.set_defaults(handler=_compute_mie_color_slope)
     return parser
 
 
@@ -582,3 +600,42 @@ def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) 
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
+
+
+# Grain radii from 0.01 to 10 micron, 12 per decade: from Rayleigh grains to elements far
+# larger than the wavelength.
+_MIE_RADII_MICRON = tuple(10 ** (exponent / 12) for exponent in range(-24, 13))
+# M dwarfs (most candidates) to Sun-like stars; the ratio barely depends on it.
+_MIE_DEFAULT_TEMPERATURES_K = (3000.0, 6000.0)
+# The passbands are tabulated every 1 nm; resampling every 2 nm halves the computing time
+# and changes the ratio by less than 1e-5 over the whole radius grid (checked once).
+_MIE_PASSBAND_STEP_MICRON = 0.002
+
+
+def _compute_mie_color_slope(arguments: argparse.Namespace, settings: Settings) -> int:
+    passbands = mie.parse_gaia_passbands(
+        archive.cached_reference_text(
+            archive.GAIA_PASSBANDS_URL,
+            settings.data_dir,
+            "gaia_edr3_passband.dat",
+            member=archive.GAIA_PASSBANDS_MEMBER,
+        )
+    )
+    wavelengths, indices = mie.parse_draine_refractive_index(
+        archive.cached_reference_text(
+            archive.DRAINE_SILICATE_URL, settings.data_dir, "draine2003_silicate.txt"
+        )
+    )
+    index = mie.interpolated_index(wavelengths, indices)
+    bp, rp = (mie.resampled(passbands[name], _MIE_PASSBAND_STEP_MICRON) for name in ("BP", "RP"))
+    temperatures = arguments.temperature or list(_MIE_DEFAULT_TEMPERATURES_K)
+    print("Astronomical silicate (Draine 2003), Gaia EDR3 passbands, Delta BP / Delta RP")
+    print("radius_um  " + "  ".join(f"T={t:<7.0f}" for t in temperatures))
+    for radius in _MIE_RADII_MICRON:
+        slopes = [mie.color_slope(radius, index, bp, rp, t) for t in temperatures]
+        grey = arguments.tolerance is not None and all(
+            abs(slope - 1) <= arguments.tolerance for slope in slopes
+        )
+        cells = "  ".join(f"{slope:<9.3f}" for slope in slopes)
+        print(f"{radius:<9.4f}  {cells}{'  grey' if grey else ''}")
+    return 0
