@@ -1,0 +1,115 @@
+% Research Note of the AAS (RNAAS): at most 1,500 words including title, headers,
+% captions and references, an abstract of at most 150 words, one figure or one table
+% (https://journals.aas.org/research-note-preparation-guidelines/). Single author: first
+% person singular. Build and word count: see paper/README.md.
+\documentclass{aastex702}
+\usepackage[T1]{fontenc}
+
+% Results are filled in only after the single blind scoring run (pre-registration v2).
+\newcommand{\tbd}[1]{\textbf{[TBD: #1]}}
+
+\begin{document}
+
+\title{A pre-registered test of infrared-excess Dyson-sphere candidates for grey, aperiodic dimming in \textit{Gaia} DR4 epoch photometry}
+
+% TODO: author name, affiliation, ORCID and e-mail, to be given by the author.
+\author{\tbd{author}}
+\affiliation{\tbd{affiliation}}
+\email{tbd@example.org}
+
+\begin{abstract}
+A partial Dyson swarm would both re-emit absorbed starlight in the mid-infrared and
+occult its star irregularly. Infrared searches have so far rejected variable stars. I test
+the infrared-excess candidates of Project Hephaistos for dimming-only, aperiodic and grey
+variability in \textit{Gaia} DR4 epoch photometry, against matched control stars, with a
+pre-registered decision rule. Of ten candidates, five have their excess explained by
+background sources; the other five are scored. \tbd{one-sentence outcome}. Injected
+swarms give \tbd{upper limits on the covering fraction}.
+\end{abstract}
+
+\section{Introduction}
+
+A swarm intercepting a fraction $\gamma$ of a star's light re-emits it as waste heat, the
+signature sought by infrared surveys \citep{Wright2014}. Project Hephaistos found seven
+nearby M dwarfs with a \textit{WISE} 12 and 22\,$\mu$m excess \citep{Suazo2024} and three
+more \citep{Korn2026}, but rejected optically variable stars to avoid young stars. Many
+independent elements would however also dim the star aperiodically and, if opaque,
+equally at all wavelengths \citep{Wright2016}. The excess of candidates B, C and G
+\citep{Ren2026} and D and E \citep{Zackrisson2026} has since been attributed to background
+galaxies or active nuclei; a background source cannot dim the star, so variability is an
+independent test. \textit{Gaia} DR4 \citep{Gaia2016,GaiaDR4} is the first release with
+epoch photometry of every source, with simultaneous $G$, $G_{\rm BP}$ and $G_{\rm RP}$
+fluxes at each transit over 66 months. I know of no published test of these candidates
+with such data.
+
+\section{Method}
+
+Each candidate's light curve gives five statistics: the normalised excess variance in
+$G$, the quartile asymmetry of the flux distribution, the fraction of dips, the dip
+colour slope $\Delta G_{\rm BP}/\Delta G_{\rm RP}$ and the Lomb--Scargle periodogram power.
+Each becomes an empirical $p$-value, $(k+1)/(N+1)$, against about 1000 control stars that
+pass the same selection, match the candidate in $G$, $G_{\rm BP}-G_{\rm RP}$, number of
+transits, ecliptic latitude and crowding, and show no infrared excess. \textit{AllWISE}
+photometry is reached through the DR3 cross-match \citep{Marrese2019}, as DR4 has none.
+
+A candidate is \emph{variable} if a statistic reaches $p \le \alpha/5$ with $\alpha=0.01$.
+It shows \emph{grey dimming} if, in addition, its dimming asymmetry and dip fraction reach
+$p \le 0.05$, it is not more periodic than 95\% of its controls, and the 95\% bootstrap
+interval of its colour slope contains 1 (opaque elements) and lies below 1.7, the
+interstellar value \citep{WangChen2019}. Verdicts must survive halving and doubling the
+matching tolerances. With five scored candidates, one passes by chance with probability
+at most 0.05.
+
+Statistics, thresholds, controls, decision rule and validation criteria were frozen and
+archived before any candidate light curve was fetched \citep{Prereg2026}. Before scoring,
+the method had to order known variables as predicted (\textit{Gaia} DR3 eclipsing
+binaries, spotted rotators and young stars; the dust dips of Boyajian's star must not be
+grey), keep the false-positive rate of control stars below $\alpha$ plus three binomial
+standard deviations, and recover injected swarms reproducibly. \tbd{validation
+outcomes}. The candidates were then scored once.
+
+\section{Results}
+
+Table~\ref{tab:results} lists the verdicts. \tbd{description of the outcome, including
+robustness and the colour-slope intervals}.
+
+\begin{deluxetable*}{lccccc}
+\tablecaption{Verdicts of the five scored candidates against their control samples.\label{tab:results}}
+\tablehead{\colhead{Candidate} & \colhead{\textit{Gaia} DR4 source} & \colhead{Transits} & \colhead{Smallest $p$} & \colhead{Colour slope (95\%)} & \colhead{Verdict}}
+\startdata
+A & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+F & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+H & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+I & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+J & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+\enddata
+\end{deluxetable*}
+
+\section{Interpretation}
+
+Grey dimming is what a swarm of opaque elements would cause, but it does not rule out
+dust. Mie theory \citep{Bohren1983} for astronomical silicate \citep{Draine2003} over the
+\textit{Gaia} passbands shows that with the size distribution of \citet{Mathis1977} the
+colour slope stays above 1.15 while grains of 0.1\,$\mu$m or less are present, and lies
+within 0.1 of 1 without grains below about 0.2\,$\mu$m. A grey verdict therefore excludes
+dust containing small grains only, and would make a candidate a target for independent
+photometry, not a detection. For a quiet candidate, injections exclude the swarms
+recovered with an efficiency of at least 0.95: \tbd{limits}.
+
+\begin{acknowledgments}
+This work has made use of data from the European Space Agency (ESA) mission
+{\it Gaia} (\url{https://www.cosmos.esa.int/gaia}), processed by the {\it Gaia}
+Data Processing and Analysis Consortium (DPAC,
+\url{https://www.cosmos.esa.int/web/gaia/dpac/consortium}). Funding for the DPAC
+has been provided by national institutions, in particular the institutions
+participating in the {\it Gaia} Multilateral Agreement. The code, cached queries and
+results are public at \url{https://github.com/Skitourer/dyson-swarm-search}; it was
+developed with the help of Claude (Anthropic).
+\end{acknowledgments}
+
+\facilities{Gaia, WISE}
+
+\bibliography{references}{}
+\bibliographystyle{aasjournalv7.1}
+
+\end{document}
