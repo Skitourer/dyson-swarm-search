@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.6.0...dyson-swarm-search-v0.7.0) (2026-12-02)
+
+
+### Features
+
+* compute the Mie colour slope of silicate grains ([#26](https://github.com/Skitourer/dyson-swarm-search/issues/26)) ([0c376c3](https://github.com/Skitourer/dyson-swarm-search/commit/0c376c3607325cc2d1d82a2f8f76112b2ddfe888))
+
 ## [0.6.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.5.0...dyson-swarm-search-v0.6.0) (2026-12-02)
 
 
