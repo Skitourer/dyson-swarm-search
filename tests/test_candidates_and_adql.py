@@ -23,7 +23,7 @@ def test_candidate_labels_and_ids_are_unique() -> None:
 
 def test_viable_candidates_exclude_explained_infrared_excess() -> None:
     viable = viable_candidates()
-    assert {c.label for c in viable} == set("ADEFHIJ")
+    assert {c.label for c in viable} == set("AFHIJ")
     assert all(c.contamination is not ContaminationVerdict.CONFIRMED for c in viable)
 
 

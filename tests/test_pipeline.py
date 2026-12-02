@@ -122,7 +122,7 @@ def test_cli_query_saves_rows(
 def test_cli_lists_viable_candidates(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["candidates", "--viable"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert [line[0] for line in lines] == list("ADEFHIJ")
+    assert [line[0] for line in lines] == list("AFHIJ")
 
 
 def test_cli_ranks_candidates_against_control_sample(

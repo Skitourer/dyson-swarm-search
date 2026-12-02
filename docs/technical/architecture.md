@@ -64,7 +64,7 @@ stars with an excess. Extended sources and artefact flags on a detected band are
 
 The tolerances are design choices frozen at pre-registration and checked with
 `--tolerance-scale 0.5` and `2`. With 1,000 stars the smallest p-value is about 0.001,
-enough for 7 candidates × 5 statistics after a Bonferroni correction. In DR3, quiet control
+enough for 5 viable candidates × 5 statistics after a Bonferroni correction. In DR3, quiet control
 stars have no epoch photometry, so the command becomes useful with DR4.
 
 ## Gaia DR4
