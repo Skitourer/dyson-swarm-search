@@ -26,6 +26,7 @@ from numpy.typing import NDArray
 
 from dyson_swarm_search.control_sample import SWARM_LIKENESS, swarm_like_p_values
 from dyson_swarm_search.variability import LightCurve, VariabilityScore, score_light_curve
+from dyson_swarm_search.verdict import DEFAULT_ALPHA, is_variable
 
 FloatArray = NDArray[np.float64]
 
@@ -34,10 +35,6 @@ SOLAR_MASS_PARAMETER_M3_S2: Final = 1.3271244e20
 SOLAR_RADIUS_M: Final = 6.957e8
 ASTRONOMICAL_UNIT_M: Final = 149_597_870_700.0
 SECONDS_PER_DAY: Final = 86_400.0
-
-# Family-wise false-positive rate of one detection: 5 statistics tested at alpha / 5 each
-# (Bonferroni correction).
-DEFAULT_ALPHA: Final = 0.01
 
 Scorer = Callable[[LightCurve], VariabilityScore]
 # Same signature as the built-in map, so a process pool's map can score in parallel.
@@ -131,10 +128,8 @@ def inject(light_curve: LightCurve, swarm: Swarm, rng: np.random.Generator) -> L
 def is_detected(
     score: VariabilityScore, reference: Sequence[VariabilityScore], alpha: float = DEFAULT_ALPHA
 ) -> bool:
-    """Return True when a statistic is swarm-like at alpha / 5 against the reference scores."""
-    threshold = alpha / len(SWARM_LIKENESS)
-    p_values = swarm_like_p_values(score, reference).values()
-    return any(p <= threshold for p in p_values if math.isfinite(p))
+    """Return True when the score is variable, as pre-registered, against the reference."""
+    return is_variable(swarm_like_p_values(score, reference), alpha)
 
 
 def detection_efficiency(
