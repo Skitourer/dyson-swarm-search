@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.5.0...dyson-swarm-search-v0.6.0) (2026-12-02)
+
+
+### Features
+
+* score candidates on Gaia DR4 sources with AllWISE through DR3 ([#25](https://github.com/Skitourer/dyson-swarm-search/issues/25)) ([c5567fd](https://github.com/Skitourer/dyson-swarm-search/commit/c5567fd91666a5e8896c9ad68a10b9ac8b190423))
+
+
+### Bug Fixes
+
+* download epoch photometry in the DATAMODEL_STANDARD structure ([#23](https://github.com/Skitourer/dyson-swarm-search/issues/23)) ([6b1a3a5](https://github.com/Skitourer/dyson-swarm-search/commit/6b1a3a5888befe264685b06ec19f04a2122d2a61))
+
 ## [0.5.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.4.0...dyson-swarm-search-v0.5.0) (2026-12-02)
 
 
