@@ -188,3 +188,26 @@ Les grains à partir d'environ 1,2 µm sont gris à 0,05 près. Une taille uniqu
 par 1 vers 0,3 µm et assombrit davantage RP que BP vers 0,4–1 µm ; une distribution de
 tailles lisserait ces résonances. Une pente grise exclut donc les petits grains et une
 poussière de type interstellaire, pas toutes les populations de grains.
+
+### Distribution de tailles
+
+`mie-color-slope --size-distribution` remplace la taille unique par la loi de puissance de
+Mathis, Rumpl & Nordsieck 1977, dn/da ∝ a^-3,5, plus petits grains 0,005 µm (telle que
+rappelée par Weingartner & Draine 2001, ApJ 548, 296, éq. 1). Les résultats convergent à
+0,003 près avec 48 rayons par décade.
+
+| Plus gros grains a_max (µm), a_min = 0,005 | 0,01 | 0,1 | 0,25 | 1 | 10 |
+|---|---|---|---|---|---|
+| ΔBP/ΔRP (3000 K) | 1,38 | 2,43 | 2,06 | 1,28 | 1,20 |
+
+| Plus petits grains a_min (µm), a_max = 10 | 0,01 | 0,1 | 0,2 | 0,3 | 1 |
+|---|---|---|---|---|---|
+| ΔBP/ΔRP (3000 K) | 1,20 | 1,17 | 1,00 | 0,90 | 0,97 |
+
+Avec cette loi, les petits grains dominent l'extinction : le rapport reste au-dessus de 1,15
+tant que des grains de 0,1 µm ou moins sont présents, quels que soient les plus gros. Sans
+grains de moins de 0,2 µm environ, il reste à 0,1 près de 1. Une pente de couleur grise
+exclut donc une poussière contenant de petits grains, pas une poussière faite uniquement de
+grains de plus de quelques dixièmes de micron. Il s'agit de grains de silicate pur ; la
+poussière interstellaire contient aussi des grains carbonés, donc la valeur pour
+a_max = 0,25 µm n'a pas à retrouver le 1,7 interstellaire observé.

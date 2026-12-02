@@ -174,3 +174,25 @@ Grains from about 1.2 µm up are grey within 0.05. A single size also crosses 1 
 0.3 µm and dims RP more than BP around 0.4–1 µm; a size distribution would smooth these
 resonances. A grey slope therefore excludes small grains and interstellar-like dust, not
 every grain population.
+
+### Size distribution
+
+`mie-color-slope --size-distribution` replaces the single size by the power law of Mathis,
+Rumpl & Nordsieck 1977, dn/da ∝ a^-3.5, smallest grains 0.005 µm (as restated by
+Weingartner & Draine 2001, ApJ 548, 296, eq. 1). Results converge to 0.003 with 48 radii
+per decade.
+
+| Largest grains a_max (µm), a_min = 0.005 | 0.01 | 0.1 | 0.25 | 1 | 10 |
+|---|---|---|---|---|---|
+| ΔBP/ΔRP (3000 K) | 1.38 | 2.43 | 2.06 | 1.28 | 1.20 |
+
+| Smallest grains a_min (µm), a_max = 10 | 0.01 | 0.1 | 0.2 | 0.3 | 1 |
+|---|---|---|---|---|---|
+| ΔBP/ΔRP (3000 K) | 1.20 | 1.17 | 1.00 | 0.90 | 0.97 |
+
+With this law, small grains dominate the extinction: the ratio stays above 1.15 as long as
+grains of 0.1 µm or less are present, whatever the largest grains. Without grains below
+about 0.2 µm it lies within 0.1 of 1. A grey dip colour slope therefore rules out dust that
+contains small grains, not dust made only of grains larger than a few tenths of a micron.
+These are pure silicate grains; interstellar dust also contains carbonaceous grains, so the
+a_max = 0.25 µm value is not expected to match the observed interstellar 1.7.
