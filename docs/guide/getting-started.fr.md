@@ -62,7 +62,7 @@ téléchargements sont mis en cache : une seconde exécution lit les fichiers Pa
 
 Les courbes de lumière sont mises en cache en Parquet compressé, quelques dizaines de kilooctets chacune (estimation) :
 les 300 témoins positifs occupent quelques mégaoctets, un échantillon témoin complet
-(7 candidats × 1 000 étoiles) quelques centaines. Les commandes affichent la taille du cache
+(5 candidats viables × 1 000 étoiles) quelques centaines. Les commandes affichent la taille du cache
 et refusent de télécharger plus de courbes que `DSS_MAX_EPOCH_DOWNLOADS`. Pour les gros
 calculs, faire pointer `DSS_DATA_DIR` vers un disque de données, par exemple
 `DSS_DATA_DIR=D:/dyson-swarm-search-data`. Le cache peut être supprimé à tout moment : tout

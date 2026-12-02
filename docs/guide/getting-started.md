@@ -57,7 +57,7 @@ the Parquet files in `DSS_DATA_DIR` instead of the archive.
 ## Storage
 
 Light curves are cached as compressed Parquet, a few tens of kilobytes each (estimate): the 300 positive
-controls take a few megabytes, a full control-sample run (7 candidates × 1,000 stars) a few
+controls take a few megabytes, a full control-sample run (5 viable candidates × 1,000 stars) a few
 hundred. Commands print the cache size and refuse to download more light curves than
 `DSS_MAX_EPOCH_DOWNLOADS`. For larger runs, point `DSS_DATA_DIR` to a data disk, for
 example `DSS_DATA_DIR=D:/dyson-swarm-search-data`. The cache can be deleted at any time:

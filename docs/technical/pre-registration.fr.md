@@ -1,13 +1,13 @@
 # Pré-enregistrement
 
-!!! note "Version 1, figée le 2 décembre 2026"
-    Figée avec le code par la release 0.4.0 (tag `dyson-swarm-search-v0.4.0`) et archivée
-    sur Zenodo (plan de recherche, étape de validation 2), avant le téléchargement de toute
-    courbe de lumière DR4 d'un candidat et avant le lancement des témoins positifs. Seule
-    une nouvelle version datée peut la modifier, et l'analyse indique quelle version elle a
-    suivie.
+!!! note "Version 2, figée le 2 décembre 2026"
+    Figée avec le code par la release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) et archivée
+    sur Zenodo, avant le téléchargement de toute courbe de lumière DR4 d'un candidat. La
+    version 1 a été figée avec la release 0.4.0 le même jour ; les changements sont listés à
+    la fin. Seule une nouvelle version datée peut modifier ce document, et l'analyse indique
+    quelle version elle a suivie.
 
-**Version** : 1 · **Code** : release 0.4.0 · **Données** : photométrie par époque de Gaia
+**Version** : 2 · **Code** : release 0.7.1 · **Données** : photométrie par époque de Gaia
 DR4, AllWISE.
 
 ## Aveugle
@@ -26,8 +26,9 @@ Les dix candidats de `candidates.py`, avec les source_id Gaia DR3 de Suazo et al
 (MNRAS 531, 695, table 5) et de Ren et al. 2026 (arXiv:2607.03619). Leurs source_id DR4
 sont vérifiés d'abord ; une source fusionnée ou scindée est signalée et non notée. Les
 candidats dont l'excès infrarouge est confirmé ou fortement soupçonné de venir d'une source
-d'arrière-plan (B, C, G) sont notés mais tenus hors des conclusions statistiques : ils
-servent de références de variabilité à l'explication infrarouge connue.
+d'arrière-plan (B, C et G d'après Ren et al. 2026 ; D et E d'après les observations JWST de
+Zackrisson et al. 2026, arXiv:2607.09460) sont notés mais tenus hors des conclusions
+statistiques : ils servent de références de variabilité à l'explication infrarouge connue.
 
 ## Courbes de lumière
 
@@ -87,8 +88,9 @@ Implémentée dans `verdict.py` ; la commande `control` affiche le verdict.
   (Bredall et al. 2020, MNRAS 496, 3257). Le verdict exclut les petits grains, comme ceux
   qui rougissent les creux de l'étoile de Boyajian (Boyajian et al. 2018, ApJL 853, L8),
   pas la poussière en soi.
-- **Entre candidats** : sept candidats viables sont testés, donc la probabilité qu'un seul
-  passe par hasard vaut au plus 7 × 0,01 = 0,07 ; l'article cite ce chiffre.
+- **Entre candidats** : cinq candidats viables (A, F, H, I, J) sont testés, donc la
+  probabilité qu'un seul passe par hasard vaut au plus 5 × 0,01 = 0,05 ; l'article cite ce
+  chiffre.
 - **Classement** pour le suivi : assombrissements gris d'abord, puis variables, chacun par
   plus petite p-valeur.
 - **Robustesse** : l'échantillon témoin est retiré avec toutes les tolérances divisées et
@@ -124,3 +126,17 @@ version datée de ce document.
 - Un candidat à assombrissement gris est annoncé comme « essaim ou gros grains de
   poussière », seulement comme cible de photométrie indépendante (TESS ou au sol) et de
   spectroscopie en infrarouge moyen, jamais comme une détection.
+
+## Changements depuis la version 1
+
+- **Cibles** : les candidats D et E rejoignent B, C et G hors des conclusions
+  statistiques. L'imagerie et la spectroscopie JWST/MIRI attribuent leur excès en
+  infrarouge moyen à des galaxies d'arrière-plan à moins d'environ 1″ (Zackrisson et al.
+  2026, Project Hephaistos IV, arXiv:2607.09460). Cet article est paru en juillet 2026,
+  avant la version 1, mais avait été manqué ; la [revue de littérature](literature-review.md)
+  l'a trouvé.
+- **Entre candidats** : cinq candidats viables au lieu de sept, d'où 0,05 au lieu de 0,07.
+- Rien d'autre ne change : statistiques, seuils, échantillon témoin, règle de décision et
+  critères de réussite sont ceux de la version 1. Depuis la version 1, le code suit aussi
+  le modèle de données de Gaia DR4 (identifiants, AllWISE via DR3, structure de la
+  photométrie par époque), comme le prévoit le point 2 de la section Aveugle.

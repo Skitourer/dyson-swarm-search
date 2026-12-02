@@ -67,7 +67,7 @@ Les sources étendues et les drapeaux d'artefact sur une bande détectée sont e
 
 Les tolérances sont des choix de conception figés au pré-enregistrement et vérifiés avec
 `--tolerance-scale 0.5` et `2`. Avec 1 000 étoiles, la plus petite p-valeur vaut environ
-0,001, assez pour 7 candidats × 5 statistiques après correction de Bonferroni. Dans DR3,
+0,001, assez pour 5 candidats viables × 5 statistiques après correction de Bonferroni. Dans DR3,
 les étoiles témoins calmes n'ont pas de photométrie par époque : la commande devient utile
 avec DR4.
 

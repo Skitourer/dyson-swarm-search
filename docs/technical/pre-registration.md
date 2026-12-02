@@ -1,12 +1,12 @@
 # Pre-registration
 
-!!! note "Version 1, frozen on 2 December 2026"
-    Frozen with the code by release 0.4.0 (tag `dyson-swarm-search-v0.4.0`) and archived on
-    Zenodo (research plan, validation step 2), before any DR4 light curve of a candidate was
-    fetched and before the positive controls were run. Only a new dated version may change
-    it, and the analysis reports which version it followed.
+!!! note "Version 2, frozen on 2 December 2026"
+    Frozen with the code by release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) and archived on
+    Zenodo, before any DR4 light curve of a candidate was fetched. Version 1 was frozen
+    with release 0.4.0 the same day; the changes are listed at the end. Only a new dated
+    version may change this document, and the analysis reports which version it followed.
 
-**Version**: 1 · **Code**: release 0.4.0 · **Data**: Gaia DR4 epoch photometry, AllWISE.
+**Version**: 2 · **Code**: release 0.7.1 · **Data**: Gaia DR4 epoch photometry, AllWISE.
 
 ## Blinding
 
@@ -21,9 +21,10 @@
 The ten candidates of `candidates.py`, with the Gaia DR3 source ids of Suazo et al. 2024
 (MNRAS 531, 695, Table 5) and Ren et al. 2026 (arXiv:2607.03619). Their DR4 source ids are
 checked first; a merged or split source is reported and not scored. The candidates whose
-infrared excess is confirmed or strongly suspected to come from a background source (B, C,
-G) are scored but kept out of the statistical conclusions: they serve as variability
-references with a known infrared explanation.
+infrared excess is confirmed or strongly suspected to come from a background source (B, C
+and G after Ren et al. 2026; D and E after the JWST observations of Zackrisson et al.
+2026, arXiv:2607.09460) are scored but kept out of the statistical conclusions: they serve
+as variability references with a known infrared explanation.
 
 ## Light curves
 
@@ -78,8 +79,9 @@ Implemented in `verdict.py`; the `control` command prints the verdict.
   larger than about a micron also dims almost greyly (Bredall et al. 2020, MNRAS 496,
   3257). The verdict rules out small grains, like those reddening the dips of Boyajian's
   star (Boyajian et al. 2018, ApJL 853, L8), not dust as such.
-- **Across candidates**: seven viable candidates are tested, so a single candidate passing
-  by chance has probability at most 7 × 0.01 = 0.07; the paper quotes this figure.
+- **Across candidates**: five viable candidates (A, F, H, I, J) are tested, so a single
+  candidate passing by chance has probability at most 5 × 0.01 = 0.05; the paper quotes
+  this figure.
 - **Ranking** for follow-up: grey dimming first, then variable, each ordered by the
   smallest p-value.
 - **Robustness**: the control sample is redrawn with every tolerance halved and doubled
@@ -114,3 +116,17 @@ of this document.
 - A grey-dimming candidate is announced as "a swarm or large dust grains", only as a
   target for independent photometry (TESS or ground-based) and mid-infrared spectroscopy,
   never as a detection.
+
+## Changes from version 1
+
+- **Targets**: candidates D and E join B, C and G outside the statistical conclusions.
+  JWST/MIRI imaging and spectroscopy attribute their mid-infrared excess to background
+  galaxies within about 1″ (Zackrisson et al. 2026, Project Hephaistos IV,
+  arXiv:2607.09460). That paper appeared in July 2026, before version 1, but was missed;
+  the [literature review](literature-review.md) found it.
+- **Across candidates**: five viable candidates instead of seven, hence 0.05 instead of
+  0.07.
+- Nothing else changes: statistics, thresholds, control sample, decision rule and pass
+  criteria are those of version 1. Since version 1, the code also follows the Gaia DR4
+  data model (identifiers, AllWISE through DR3, epoch photometry structure), as Blinding
+  item 2 provides.

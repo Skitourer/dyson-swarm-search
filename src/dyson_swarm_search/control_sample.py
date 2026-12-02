@@ -53,7 +53,7 @@ MAX_RUWE: Final = 1.4
 # Three robust sigmas above the matched stars' median W1-W3 or W1-W4 colour flags an
 # infrared excess; at 3 sigma a Gaussian population loses only 0.13 % of its stars per colour.
 EXCESS_THRESHOLD_SIGMA: Final = 3.0
-# With 7 candidates and 5 statistics (35 tests), 1,000 stars allow empirical p-values down
+# With 5 viable candidates and 5 statistics (25 tests), 1,000 stars allow empirical p-values down
 # to 1/1001, about 0.001, which survives a Bonferroni correction at the 5 % level.
 DEFAULT_CONTROL_SIZE: Final = 1000
 
