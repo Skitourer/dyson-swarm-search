@@ -1,3 +1,3 @@
 """Search for partial Dyson swarms in Gaia epoch photometry combined with WISE infrared excess."""
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
