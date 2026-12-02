@@ -26,7 +26,7 @@ uv run dyson-swarm-search candidates            # published candidates A to J
 uv run dyson-swarm-search query D I             # Gaia + AllWISE photometry
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # variability statistics
-uv run dyson-swarm-search control D I           # percentiles against matched stars
+uv run dyson-swarm-search control D I           # p-values against matched stars
 ```
 
 Without labels, `query`, `fetch-light-curves`, `score` and `control` use the candidates whose infrared

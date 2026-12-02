@@ -15,9 +15,10 @@ from dyson_swarm_search.candidates import (
 from dyson_swarm_search.config import Settings, load_settings
 from dyson_swarm_search.control_sample import (
     DEFAULT_CONTROL_SIZE,
-    score_percentiles,
+    MatchTolerance,
     select_control_sample,
     star_properties,
+    swarm_like_p_values,
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
 from dyson_swarm_search.variability import VariabilityScore, score_light_curve
@@ -52,7 +53,7 @@ def _parser() -> argparse.ArgumentParser:
         command.set_defaults(handler=handler)
 
     control = commands.add_parser(
-        "control", help="rank candidate statistics as percentiles of a matched control sample"
+        "control", help="compare candidate statistics with a matched control sample"
     )
     control.add_argument("labels", nargs="*", help="candidate labels (default: all viable)")
     control.add_argument(
@@ -61,8 +62,21 @@ def _parser() -> argparse.ArgumentParser:
         default=DEFAULT_CONTROL_SIZE,
         help="control stars per candidate",
     )
+    control.add_argument(
+        "--tolerance-scale",
+        type=_positive_float,
+        default=1.0,
+        help="multiply every matching tolerance, e.g. 0.5 and 2 for the sensitivity test",
+    )
     control.set_defaults(handler=_rank_against_controls)
     return parser
+
+
+def _positive_float(text: str) -> float:
+    value = float(text)
+    if not value > 0:
+        raise argparse.ArgumentTypeError("must be a positive number")
+    return value
 
 
 def _positive_int(text: str) -> int:
@@ -139,7 +153,8 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
         archive.cached_query(sources_with_wise_query(ids, settings.gaia_schema), settings.data_dir)
     )
     row_index = {int(source_id): index for index, source_id in enumerate(rows["source_id"])}
-    print(f"label  controls  {_STATISTICS_HEADER}  (percentiles)")
+    tolerance = MatchTolerance().scaled(arguments.tolerance_scale)
+    print(f"label  controls  {_STATISTICS_HEADER}  (empirical p-values, swarm-like tail)")
     exit_code = 0
     for candidate in candidates:
         index = row_index.get(candidate.gaia_dr3_source_id)
@@ -150,21 +165,21 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
         target = star_properties(rows, index)
         pool = archive.read_columns(
             archive.cached_query(
-                control_pool_query(target, settings.gaia_schema), settings.data_dir
+                control_pool_query(target, settings.gaia_schema, tolerance), settings.data_dir
             )
         )
-        control_ids = select_control_sample(target, pool, arguments.size)
+        control_ids = select_control_sample(target, pool, arguments.size, tolerance)
         scores = _scores_by_source([target.source_id, *control_ids], settings)
         candidate_score = scores.pop(target.source_id, None)
         if candidate_score is None or not scores:
             print(f"{candidate.label:<5}  no epoch photometry to compare", file=sys.stderr)
             exit_code = 1
             continue
-        ranks = score_percentiles(candidate_score, list(scores.values()))
+        p_values = swarm_like_p_values(candidate_score, list(scores.values()))
         print(
-            f"{candidate.label:<5}  {len(scores):>8}  {ranks['excess_variance']:>10.0f}  "
-            f"{ranks['dimming_asymmetry']:>9.0f}  {ranks['dip_fraction']:>8.0f}  "
-            f"{ranks['dip_color_slope']:>11.0f}  {ranks['periodicity_power']:>12.0f}"
+            f"{candidate.label:<5}  {len(scores):>8}  {p_values['excess_variance']:>10.4f}  "
+            f"{p_values['dimming_asymmetry']:>9.4f}  {p_values['dip_fraction']:>8.4f}  "
+            f"{p_values['dip_color_slope']:>11.4f}  {p_values['periodicity_power']:>12.4f}"
         )
     return exit_code
 
