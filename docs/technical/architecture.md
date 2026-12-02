@@ -22,6 +22,7 @@ flowchart LR
 | `control_sample` | Matched control stars without infrared excess, empirical p-values | yes |
 | `positive_controls` | Known variable classes and their expected ordering | yes |
 | `injection` | Simulated swarm occultations and detection efficiency | yes |
+| `verdict` | Pre-registered decision rule and negative control | yes |
 | `adql` | Validated ADQL strings | yes |
 | `config` | Environment variables | reads the environment |
 | `archive` | Gaia TAP and DataLink through astroquery, Parquet cache | network, files |
@@ -80,8 +81,26 @@ need no threshold:
 | Young stellar objects less periodic than eclipsing binaries and spotted rotators | `periodicity_power` |
 | Dust dimming of young stellar objects redder than eclipses | `dip_color_slope` |
 
-Per-object regions (thresholds) are left to pre-registration, once these distributions are
-known.
+A prediction passes when it holds in at least 95 % of 1,000 bootstrap resamples of the
+classes (pre-registration), so that it does not rest on a few stars. Boyajian's star passes
+when its dips fail the grey test of the decision rule.
+
+## Decision rule
+
+`control` prints, for each candidate, the p-values, the 95 % bootstrap interval of the dip
+colour slope and the verdict of the pre-registration (`verdict` module):
+
+| Verdict | Meaning |
+|---|---|
+| `not_tested` | fewer than 500 control stars: no p-value can reach α/5 |
+| `quiet` | no statistic with p ≤ α/5 (α = 0.01) |
+| `variable` | at least one statistic with p ≤ α/5 |
+| `grey_dimming` | variable, dip-dominated and frequent dips (p ≤ 0.05), not more periodic than 95 % of controls, and a slope interval containing 1 and below the interstellar 1.7 |
+
+Grey dimming is what a swarm would show, but also dust of grains larger than about a micron
+(Bredall et al. 2020, MNRAS 496, 3257): it rules out small grains only. A second line gives
+the negative control: the fraction of control stars found variable against the others,
+which must not exceed α plus three binomial standard deviations.
 
 ## Injection and recovery
 

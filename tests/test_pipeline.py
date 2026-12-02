@@ -104,11 +104,14 @@ def test_cli_ranks_candidates_against_control_sample(
     monkeypatch.setattr(archive, "run_gaia_query", fake_run)
     monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
 
-    assert cli.main(["control", "D", "--size", "20", "--tolerance-scale", "2"]) == 0
+    command = ["control", "D", "--size", "20", "--tolerance-scale", "2", "--workers", "1"]
+    assert cli.main(command) == 0
     captured = capsys.readouterr()
     lines = captured.out.splitlines()
-    assert len(lines) == 2
+    assert len(lines) == 3
     assert lines[1].split()[:2] == ["D", "19"]
+    assert lines[1].endswith("not_tested")  # fewer than 500 control stars
+    assert "negative control" in lines[2]
     assert len(queries) == 2
 
 

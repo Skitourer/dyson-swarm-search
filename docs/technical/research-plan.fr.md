@@ -104,3 +104,8 @@ correspondantes.
 Soit des candidats méritant un suivi, soit des limites supérieures sur les occultations
 d'essaims au voisinage solaire. Les deux sont publiables : d'abord une note de recherche,
 puis un article complet.
+
+Pour l'article complet, calculer par la théorie de Mie le rapport d'assombrissement BP sur
+RP en fonction de la taille des grains, pour chiffrer la plus petite taille de grain que les
+couleurs Gaia distinguent d'éléments opaques ; le test de gris pré-enregistré n'utilise que
+les deux bornes de la littérature (1 et 1,7).

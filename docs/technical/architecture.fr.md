@@ -22,6 +22,7 @@ flowchart LR
 | `control_sample` | Étoiles témoins appariées sans excès infrarouge, p-valeurs empiriques | oui |
 | `positive_controls` | Classes de variables connues et leur ordre attendu | oui |
 | `injection` | Occultations d'essaim simulées et efficacité de détection | oui |
+| `verdict` | Règle de décision pré-enregistrée et témoin négatif | oui |
 | `adql` | Chaînes ADQL validées | oui |
 | `config` | Variables d'environnement | lit l'environnement |
 | `archive` | Gaia TAP et DataLink via astroquery, cache Parquet | réseau, fichiers |
@@ -85,8 +86,28 @@ aucun seuil :
 | Objets stellaires jeunes moins périodiques que les binaires à éclipses et les étoiles tachées | `periodicity_power` |
 | Assombrissement par la poussière des objets stellaires jeunes plus rouge que les éclipses | `dip_color_slope` |
 
-Les régions par objet (seuils) sont laissées au pré-enregistrement, une fois ces
-distributions connues.
+Une prédiction réussit quand elle tient dans au moins 95 % de 1 000 rééchantillonnages
+bootstrap des classes (pré-enregistrement), pour ne pas reposer sur quelques étoiles.
+L'étoile de Boyajian réussit quand ses creux échouent au test de gris de la règle de
+décision.
+
+## Règle de décision
+
+`control` affiche, pour chaque candidat, les p-valeurs, l'intervalle bootstrap à 95 % de la
+pente de couleur des creux et le verdict du pré-enregistrement (module `verdict`) :
+
+| Verdict | Signification |
+|---|---|
+| `not_tested` | moins de 500 étoiles témoins : aucune p-valeur ne peut atteindre α/5 |
+| `quiet` | aucune statistique de p ≤ α/5 (α = 0,01) |
+| `variable` | au moins une statistique de p ≤ α/5 |
+| `grey_dimming` | variable, creux dominants et fréquents (p ≤ 0,05), pas plus périodique que 95 % des témoins, et intervalle de pente contenant 1 et sous la valeur interstellaire 1,7 |
+
+Un assombrissement gris est ce que montrerait un essaim, mais aussi une poussière de grains
+de plus d'un micron environ (Bredall et al. 2020, MNRAS 496, 3257) : il n'exclut que les
+petits grains. Une seconde ligne donne le témoin négatif : la fraction d'étoiles témoins
+trouvées variables face aux autres, qui ne doit pas dépasser α plus trois écarts-types
+binomiaux.
 
 ## Injection et récupération
 

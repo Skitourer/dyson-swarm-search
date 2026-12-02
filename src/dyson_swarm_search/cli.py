@@ -34,7 +34,6 @@ from dyson_swarm_search.control_sample import (
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
 from dyson_swarm_search.injection import (
-    DEFAULT_ALPHA,
     Mapper,
     Swarm,
     crossing_time_day,
@@ -46,6 +45,14 @@ from dyson_swarm_search.positive_controls import (
     class_medians,
 )
 from dyson_swarm_search.variability import LightCurve, VariabilityScore, score_light_curve
+from dyson_swarm_search.verdict import (
+    DEFAULT_ALPHA,
+    classify,
+    color_slope_interval,
+    false_positive_limit,
+    false_positive_rate,
+    is_grey,
+)
 
 _STATISTICS_HEADER = "excess_var  asymmetry  dip_frac  color_slope  period_power"
 # Injection grid: covering fractions spanning, with margin, those fitted to the candidates
@@ -100,6 +107,7 @@ def _parser() -> argparse.ArgumentParser:
         default=1.0,
         help="multiply every matching tolerance, e.g. 0.5 and 2 for the sensitivity test",
     )
+    _add_workers_option(control)
     control.set_defaults(handler=_rank_against_controls)
 
     positive = commands.add_parser(
@@ -108,6 +116,7 @@ def _parser() -> argparse.ArgumentParser:
     positive.add_argument(
         "--per-class", type=_positive_int, default=100, help="variables fetched per class"
     )
+    _add_workers_option(positive)
     positive.set_defaults(handler=_check_positive_controls)
 
     injection = commands.add_parser(
@@ -121,12 +130,7 @@ def _parser() -> argparse.ArgumentParser:
     injection.add_argument("--star-mass", type=_positive_float, default=0.3, help="M_sun")
     injection.add_argument("--orbit", type=_positive_float, default=0.1, help="au")
     injection.add_argument("--seed", type=int, default=20261202)
-    injection.add_argument(
-        "--workers",
-        type=_positive_int,
-        default=os.cpu_count() or 1,
-        help="processes scoring light curves in parallel (default: all CPUs)",
-    )
+    _add_workers_option(injection)
     injection.set_defaults(handler=_measure_detection_efficiency)
     return parser
 
@@ -136,6 +140,15 @@ def _positive_float(text: str) -> float:
     if not value > 0:
         raise argparse.ArgumentTypeError("must be a positive number")
     return value
+
+
+def _add_workers_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--workers",
+        type=_positive_int,
+        default=os.cpu_count() or 1,
+        help="processes scoring light curves in parallel (default: all CPUs)",
+    )
 
 
 def _positive_int(text: str) -> int:
@@ -215,7 +228,10 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
     )
     row_index = {int(source_id): index for index, source_id in enumerate(rows["source_id"])}
     tolerance = MatchTolerance().scaled(arguments.tolerance_scale)
-    print(f"label  controls  {_STATISTICS_HEADER}  (empirical p-values, swarm-like tail)")
+    print(
+        f"label  controls  {_STATISTICS_HEADER}  slope_95%_interval  verdict"
+        "  (empirical p-values, swarm-like tail)"
+    )
     exit_code = 0
     for candidate in candidates:
         index = row_index.get(candidate.gaia_dr3_source_id)
@@ -225,19 +241,37 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
             continue
         target = star_properties(rows, index)
         control_ids = _control_ids(target, settings, arguments.size, tolerance)
-        scores = _scores_by_source([target.source_id, *control_ids], settings)
-        candidate_score = scores.pop(target.source_id, None)
-        if candidate_score is None or not scores:
+        light_curves = _light_curves_by_source([target.source_id, *control_ids], settings)
+        candidate_curve = light_curves.pop(target.source_id, None)
+        if candidate_curve is None or len(light_curves) < 2:
             print(f"{candidate.label:<5}  no epoch photometry to compare", file=sys.stderr)
             exit_code = 1
             continue
-        p_values = swarm_like_p_values(candidate_score, list(scores.values()))
-        print(
-            f"{candidate.label:<5}  {len(scores):>8}  {p_values['excess_variance']:>10.4f}  "
-            f"{p_values['dimming_asymmetry']:>9.4f}  {p_values['dip_fraction']:>8.4f}  "
-            f"{p_values['dip_color_slope']:>11.4f}  {p_values['periodicity_power']:>12.4f}"
-        )
+        with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+            controls = list(mapper(score_light_curve, light_curves.values()))
+        _print_verdict(candidate.label, candidate_curve, controls)
     return exit_code
+
+
+def _print_verdict(label: str, curve: LightCurve, controls: list[VariabilityScore]) -> None:
+    """Print p-values, colour-slope interval and verdict, then the negative control."""
+    score = score_light_curve(curve)
+    p_values = swarm_like_p_values(score, controls)
+    low, high = color_slope_interval(curve.bp_flux, curve.rp_flux)
+    verdict = classify(score, controls, (low, high))
+    print(
+        f"{label:<5}  {len(controls):>8}  {p_values['excess_variance']:>10.4f}  "
+        f"{p_values['dimming_asymmetry']:>9.4f}  {p_values['dip_fraction']:>8.4f}  "
+        f"{p_values['dip_color_slope']:>11.4f}  {p_values['periodicity_power']:>12.4f}  "
+        f"[{low:5.2f}, {high:5.2f}]  {verdict.value}"
+    )
+    rate = false_positive_rate(controls)
+    limit = false_positive_limit(len(controls))
+    outcome = "PASS" if rate <= limit else "FAIL"
+    print(
+        f"{'':5}  negative control: {rate:.4f} of controls variable at alpha = "
+        f"{DEFAULT_ALPHA} (limit {limit:.4f})  {outcome}"
+    )
 
 
 def _control_ids(
@@ -303,14 +337,6 @@ def _scoring_mapper(workers: int, task_count: int) -> Generator[Mapper]:
         yield partial(pool.map, chunksize=chunk_size)
 
 
-def _scores_by_source(source_ids: list[int], settings: Settings) -> dict[int, VariabilityScore]:
-    """Score every source with usable epoch photometry."""
-    return {
-        source_id: score_light_curve(light_curve)
-        for source_id, light_curve in _light_curves_by_source(source_ids, settings).items()
-    }
-
-
 def _light_curves_by_source(source_ids: list[int], settings: Settings) -> dict[int, LightCurve]:
     """Load every source with usable epoch photometry; too short light curves are skipped."""
     paths = archive.cached_epoch_photometry(
@@ -340,9 +366,13 @@ def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) 
         )
         rows = archive.read_columns(archive.cached_query(query, settings.data_dir))
         ids_by_class[reference_class] = [int(source_id) for source_id in rows["source_id"]]
-    scores = _scores_by_source(
+    light_curves = _light_curves_by_source(
         [source_id for ids in ids_by_class.values() for source_id in ids], settings
     )
+    with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+        scores = dict(
+            zip(light_curves, mapper(score_light_curve, light_curves.values()), strict=True)
+        )
     scores_by_class = {
         reference_class: [scores[i] for i in ids if i in scores]
         for reference_class, ids in ids_by_class.items()
@@ -363,9 +393,19 @@ def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) 
         print(f"{reference_class.value:<20}  {len(class_scores):>6}  {statistics}")
     print()
     for prediction in PREDICTIONS:
-        outcome = prediction.outcome(medians)
-        verdict = {True: "PASS", False: "FAIL", None: "N/A "}[outcome]
-        print(f"{verdict}  {prediction.description}")
+        support = prediction.support(scores_by_class)
+        verdict = {True: "PASS", False: "FAIL", None: "N/A "}[prediction.outcome(scores_by_class)]
+        print(f"{verdict}  {prediction.description}  (bootstrap support {support:.3f})")
+    boyajian = [light_curves[i] for i in ids_by_class[ReferenceClass.BOYAJIAN_STAR] if i in scores]
+    if boyajian:
+        interval = color_slope_interval(boyajian[0].bp_flux, boyajian[0].rp_flux)
+        verdict = "FAIL" if is_grey(interval) else "PASS"
+    else:
+        interval, verdict = (float("nan"), float("nan")), "N/A "
+    print(
+        f"{verdict}  Boyajian's star dips are not grey "
+        f"(colour slope interval [{interval[0]:.2f}, {interval[1]:.2f}])"
+    )
     size_mb = archive.cache_size_bytes(settings.data_dir) / 1e6
     print(f"\nCache: {size_mb:.1f} MB in {settings.data_dir}")
     return 0
