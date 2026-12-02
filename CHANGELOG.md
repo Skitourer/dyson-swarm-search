@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.7.0...dyson-swarm-search-v0.7.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* keep candidates D and E out of the statistical conclusions ([#31](https://github.com/Skitourer/dyson-swarm-search/issues/31)) ([52440cc](https://github.com/Skitourer/dyson-swarm-search/commit/52440ccba08b7f8a8dbcfc1728c53698389db7ff))
+
+
+### Documentation
+
+* add the literature review (validation step 1) ([#29](https://github.com/Skitourer/dyson-swarm-search/issues/29)) ([71efedb](https://github.com/Skitourer/dyson-swarm-search/commit/71efedb41f164ddcf94b9e4eb5620790ec686606))
+
 ## [0.7.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.6.0...dyson-swarm-search-v0.7.0) (2026-12-02)
 
 
