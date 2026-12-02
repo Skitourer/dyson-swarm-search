@@ -2,7 +2,7 @@
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 _SCHEMA_PATTERN = re.compile(r"gaiadr(\d)")
@@ -18,6 +18,10 @@ class Settings:
     data_dir: Path
     gaia_schema: str
     max_epoch_downloads: int = DEFAULT_MAX_EPOCH_DOWNLOADS
+    # Optional Gaia archive account: anonymous users share one job queue, which the archive
+    # closes when it is overloaded (HTTP 429 on DR4 release day).
+    gaia_user: str | None = None
+    gaia_password: str | None = field(default=None, repr=False)
 
     @property
     def gaia_data_release(self) -> str:
@@ -39,8 +43,14 @@ def load_settings(environment: dict[str, str] | None = None) -> Settings:
         raise ValueError(
             f"DSS_MAX_EPOCH_DOWNLOADS must be a positive integer, got {max_downloads_text!r}"
         )
+    gaia_user = env.get("DSS_GAIA_USER") or None
+    gaia_password = env.get("DSS_GAIA_PASSWORD") or None
+    if (gaia_user is None) != (gaia_password is None):
+        raise ValueError("DSS_GAIA_USER and DSS_GAIA_PASSWORD must be set together")
     return Settings(
         data_dir=Path(env.get("DSS_DATA_DIR", "data")),
         gaia_schema=gaia_schema,
         max_epoch_downloads=int(max_downloads_text),
+        gaia_user=gaia_user,
+        gaia_password=gaia_password,
     )

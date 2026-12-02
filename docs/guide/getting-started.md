@@ -12,13 +12,19 @@ uv sync --all-groups
 
 ## Configure
 
-Copy `.env.example` to `.env` or set the variables in your shell:
+Set the variables in your shell, or copy `.env.example` to `.env` and pass it to every
+command: `uv run --env-file .env dyson-swarm-search …`.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `DSS_DATA_DIR` | `data` | Cache folder for query results and light curves |
 | `DSS_GAIA_SCHEMA` | `gaiadr3` | Gaia archive schema; switch to `gaiadr4` once DR4 is public |
 | `DSS_MAX_EPOCH_DOWNLOADS` | `2000` | Most light curves one command may download; it refuses to start beyond |
+| `DSS_GAIA_USER`, `DSS_GAIA_PASSWORD` | empty | Optional [Gaia archive account](https://www.cosmos.esa.int/web/gaia-users/register); set both or neither |
+
+Anonymous users share one job queue, which the archive closes when it is busy (HTTP 429,
+as on DR4 release day); with an account, jobs run in your own queue. Keep the password
+in `.env`, which git ignores.
 
 ## Run
 

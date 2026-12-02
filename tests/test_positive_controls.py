@@ -148,3 +148,12 @@ def test_cli_reports_archive_failures_without_traceback(
     monkeypatch.setattr(archive, "run_gaia_query", overloaded)
     assert cli.main(["query", "D"]) == 3
     assert capsys.readouterr().err.strip() == "Archive or file access failed: 429"
+
+
+def test_gaia_account_settings_go_together_and_stay_out_of_repr() -> None:
+    settings = load_settings({"DSS_GAIA_USER": "fictitious", "DSS_GAIA_PASSWORD": "secret"})
+    assert settings.gaia_user == "fictitious"
+    assert "secret" not in repr(settings)
+    assert load_settings({"DSS_GAIA_USER": "", "DSS_GAIA_PASSWORD": ""}).gaia_user is None
+    with pytest.raises(ValueError, match="set together"):
+        load_settings({"DSS_GAIA_USER": "fictitious"})

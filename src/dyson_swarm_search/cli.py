@@ -72,6 +72,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return its exit code."""
     arguments = _parser().parse_args(argv)
     settings = load_settings()
+    if settings.gaia_user is not None and settings.gaia_password is not None:
+        archive.use_gaia_account(settings.gaia_user, settings.gaia_password)
     try:
         return arguments.handler(arguments, settings)
     except archive.DownloadLimitError as error:
