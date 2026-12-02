@@ -59,6 +59,7 @@ correspondantes.
    transit (Wright et al. 2016, ApJ 816, 17) et des recherches Gaia d'étoiles obscurcies
    (Zackrisson et al. 2018, ApJ 862, 21). Ajuster la revendication de nouveauté à ce qui
    est trouvé.
+   Faite le 2 décembre 2026 : [Revue de littérature](literature-review.md).
 2. **Pré-enregistrement.** Figer les statistiques, seuils, définition de l'échantillon
    témoin et règle de classement dans une version datée et étiquetée de ce document
    (archivée sur Zenodo) avant de noter la moindre courbe de lumière DR4 d'un candidat.

@@ -54,6 +54,7 @@ written pass criterion fixed before the corresponding data are looked at.
    with epoch variability; start from transiting-megastructure signatures (Wright et al.
    2016, ApJ 816, 17) and Gaia searches for obscured stars (Zackrisson et al. 2018, ApJ
    862, 21). Adjust the claim of novelty to what is found.
+   Done on 2 December 2026: [Literature review](literature-review.md).
 2. **Pre-registration.** Freeze the statistics, thresholds, control-sample definition and
    ranking rule in a dated, tagged version of this document (archived on Zenodo) before
    scoring any DR4 candidate light curve. The control-sample tolerances are frozen with a
