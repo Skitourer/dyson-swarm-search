@@ -4,10 +4,10 @@ Les candidats sont notés **une seule fois**, avec le code figé, et le résulta
 quel qu'il soit ([pré-enregistrement](../technical/pre-registration.md), Aveugle). Cette page
 décrit la procédure de cette exécution. Suivre les étapes dans l'ordre, sans en sauter.
 
-!!! danger "Ne jamais récupérer une courbe de lumière de candidat avant l'étape 6"
+!!! danger "Ne jamais récupérer une courbe de lumière de candidat avant l'étape 7"
     `fetch-light-curves`, `score`, `control` et `robustness` téléchargent les courbes de
-    lumière DR4 des candidats. Jusqu'à l'étape 6, seuls `identifiers`, `query`,
-    `positive-controls` et `injection-recovery` peuvent tourner : ils touchent des lignes
+    lumière DR4 des candidats. Jusqu'à l'étape 7, seuls `identifiers`, `query`,
+    `positive-controls`, `injection-recovery` et `negative-control` peuvent tourner : ils touchent des lignes
     de catalogue, des variables DR3 et des étoiles témoins, jamais une courbe de lumière de
     candidat.
 
@@ -15,9 +15,13 @@ décrit la procédure de cette exécution. Suivre les étapes dans l'ordre, sans
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.7.1   # code figé avec le pré-enregistrement v2
+git switch --detach dyson-swarm-search-v0.8.0
 uv sync --all-groups
 ```
+
+La release 0.8.0 ajoute les fichiers de résultats et `negative-control` au code figé avec
+la version 2 du pré-enregistrement (release 0.7.1) ; statistiques, seuils et règle de
+décision sont inchangés (voir le CHANGELOG).
 
 Dans `.env` (ignoré par git) :
 
@@ -30,8 +34,9 @@ DSS_MAX_EPOCH_DOWNLOADS=4000 # robustness tire trois échantillons témoins par 
 ```
 
 Chaque commande ci-dessous se lance avec `uv run --env-file .env dyson-swarm-search …`.
-Conserver toutes les sorties console : `positive-controls` et `injection-recovery`
-affichent leurs résultats sans écrire de fichier. Dans Git Bash, ajouter
+Les commandes de validation et de notation écrivent des fichiers CSV horodatés dans
+`data/results/` ; conserver aussi les sorties console, dans un journal d'exécution. Dans
+Git Bash, ajouter
 `| tee -a data/logs/run.log` (créer `data/logs` d'abord) ; dans PowerShell,
 `| Tee-Object -Append -FilePath data/logs/run.log`.
 
@@ -44,7 +49,7 @@ uv run --env-file .env dyson-swarm-search identifiers
 Réussite : chaque candidat viable (A, F, H, I, J) est `unchanged` ou `renamed`. Un
 candidat `split`, `merged` ou `missing` est signalé et non noté (pré-enregistrement,
 Cibles) ; continuer avec les autres. Une erreur de requête est un problème de code :
-s'arrêter et corriger (étape 7).
+s'arrêter et corriger (étape 8).
 
 ## 3. Lignes de catalogue
 
@@ -54,7 +59,7 @@ uv run --env-file .env dyson-swarm-search query
 
 Réussite : `Saved N rows`, N étant le nombre de candidats notables de l'étape 2 ; le
 fichier en cache contient leurs magnitudes AllWISE, obtenues via la correspondance de DR3
-(ADR 0004). Un autre nombre est un problème de code : s'arrêter (étape 7).
+(ADR 0004). Un autre nombre est un problème de code : s'arrêter (étape 8).
 
 ## 4. Témoins positifs (variables Gaia DR3)
 
@@ -81,9 +86,21 @@ seulement (Aveugle, point 2). Réussite : les deux critères pré-enregistrés a
 `PASS` (accord des graines à 0,05 près, efficacité qui ne baisse pas de plus de 0,05 quand
 la fraction de couverture augmente). Un `FAIL` arrête l'analyse.
 
-## 6. Notation (une seule fois)
+## 6. Témoin négatif (étoiles témoins seulement)
 
-Seulement après la réussite des étapes 2 à 5, pour tous les candidats notables à la fois :
+```bash
+uv run --env-file .env dyson-swarm-search negative-control
+```
+
+Pour chaque candidat notable, la fraction de ses étoiles témoins trouvées variables face
+aux autres, sans charger la courbe de lumière du candidat. Réussite : `PASS` pour chaque
+candidat (taux au plus égal à α plus trois écarts-types binomiaux). Un `FAIL` signifie que
+le verdict de ce candidat ne serait pas interprétable : s'arrêter et le signaler avant la
+notation.
+
+## 7. Notation (une seule fois)
+
+Seulement après la réussite des étapes 2 à 6, pour tous les candidats notables à la fois :
 
 ```bash
 uv run --env-file .env dyson-swarm-search control
@@ -95,24 +112,24 @@ verdict et la ligne du **témoin négatif** ; `robustness` affiche les verdicts 
 de tolérance 0,5, 1 et 2. Les deux écrivent un CSV dans `data/results/` avec la version du
 code, le schéma Gaia et l'heure.
 
-- Un `FAIL` du témoin négatif signifie que le taux de faux positifs des étoiles témoins
-  dépasse la limite pré-enregistrée : le verdict de ce candidat n'est pas interprétable et
-  est publié comme tel.
+- La ligne du témoin négatif de `control` doit reproduire l'étape 6 (même échantillon
+  témoin à l'échelle 1). Une différence signifie que l'échantillon témoin a changé :
+  s'arrêter et le signaler.
 - L'exécution **n'est pas** répétée pour obtenir un autre résultat. Si elle plante avant
   d'afficher un verdict, relancer la même commande : les données en cache sont réutilisées
   et rien n'a été vu.
 
-## 7. Si quelque chose échoue avant l'étape 6
+## 8. Si quelque chose échoue avant l'étape 7
 
-- **Problème de code dans la chaîne de données DR4** (étapes 2, 3, 5) : le corriger, le
+- **Problème de code dans la chaîne de données DR4** (étapes 2, 3, 5, 6) : le corriger, le
   tester sur des étoiles témoins seulement, publier une nouvelle version et reprendre à
   l'étape 1 avec ce tag. C'est l'adaptation prévue par le point 2 de la section Aveugle ;
   noter la release dans le journal d'exécution.
-- **Critère de réussite non atteint** (étapes 4, 5) : s'arrêter. Changer une statistique,
+- **Critère de réussite non atteint** (étapes 4, 5, 6) : s'arrêter. Changer une statistique,
   un seuil ou un critère demande une nouvelle version datée du pré-enregistrement avant de
   noter le moindre candidat.
 
-## 8. Archiver et publier
+## 9. Archiver et publier
 
 Garder `data/results/*.csv`, `data/logs/run.log` et `data/queries/` (résultats ADQL en
 cache, avec leur requête dans les métadonnées du fichier). Les publier avec les résultats,
