@@ -13,13 +13,19 @@ uv sync --all-groups
 
 ## Configurer
 
-Copier `.env.example` en `.env` ou définir les variables dans le shell :
+Définir les variables dans le shell, ou copier `.env.example` en `.env` et le passer à
+chaque commande : `uv run --env-file .env dyson-swarm-search …`.
 
 | Variable | Défaut | Signification |
 |---|---|---|
 | `DSS_DATA_DIR` | `data` | Dossier de cache des résultats de requêtes et des courbes de lumière |
 | `DSS_GAIA_SCHEMA` | `gaiadr3` | Schéma de l'archive Gaia ; passer à `gaiadr4` dès que DR4 est public |
 | `DSS_MAX_EPOCH_DOWNLOADS` | `2000` | Nombre maximal de courbes de lumière qu'une commande peut télécharger ; au-delà, elle refuse de démarrer |
+| `DSS_GAIA_USER`, `DSS_GAIA_PASSWORD` | vide | [Compte de l'archive Gaia](https://www.cosmos.esa.int/web/gaia-users/register) facultatif ; définir les deux ou aucun |
+
+Les utilisateurs anonymes partagent une seule file de travaux, que l'archive ferme quand
+elle est chargée (HTTP 429, comme le jour de sortie de DR4) ; avec un compte, les travaux
+passent dans votre propre file. Garder le mot de passe dans `.env`, ignoré par git.
 
 ## Lancer
 

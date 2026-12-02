@@ -37,3 +37,42 @@ def test_other_errors_and_the_last_overload_propagate() -> None:
         with_retries(overloaded, delays=(1.0, 2.0), sleep=waits.append)
     assert overloaded.calls == 3
     assert waits == [1.0, 2.0]
+
+
+def test_archive_account_logs_in_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    from astroquery.gaia import Gaia
+
+    from dyson_swarm_search import archive
+
+    logins: list[tuple[str, str]] = []
+
+    def fake_login(user: str, password: str) -> None:
+        logins.append((user, password))
+
+    monkeypatch.setattr(Gaia, "login", fake_login)
+    monkeypatch.setattr(archive, "_gaia_account", None)
+    monkeypatch.setattr(archive, "_logged_in", False)
+    archive._gaia_client()  # pyright: ignore[reportPrivateUsage]
+    assert logins == []  # anonymous by default
+    archive.use_gaia_account("fictitious-user", "fictitious-password")
+    archive._gaia_client()  # pyright: ignore[reportPrivateUsage]
+    archive._gaia_client()  # pyright: ignore[reportPrivateUsage]
+    assert logins == [("fictitious-user", "fictitious-password")]
+
+
+def test_cli_passes_the_configured_account(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from dyson_swarm_search import archive, cli
+
+    accounts: list[tuple[str, str]] = []
+
+    def remember(user: str, password: str) -> None:
+        accounts.append((user, password))
+
+    monkeypatch.setattr(archive, "use_gaia_account", remember)
+    monkeypatch.setenv("DSS_GAIA_USER", "fictitious-user")
+    monkeypatch.setenv("DSS_GAIA_PASSWORD", "fictitious-password")
+    assert cli.main(["candidates"]) == 0
+    assert accounts == [("fictitious-user", "fictitious-password")]
+    capsys.readouterr()

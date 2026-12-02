@@ -21,11 +21,35 @@ Columns = dict[str, NDArray[Any]]
 # Polite waits before retrying an overloaded archive (HTTP 429 Too Many Requests or a 5xx
 # gateway error): doubling from 30 s, about 15 minutes in total.
 RETRY_DELAYS_SECONDS: Final = (30.0, 60.0, 120.0, 240.0, 480.0)
+# Account used for archive calls, set once per process by use_gaia_account; None means
+# anonymous access. Module state because astroquery's Gaia client is itself a singleton.
+_gaia_account: tuple[str, str] | None = None
+_logged_in = False
+
 _OVERLOAD_STATUS = re.compile(r"\b(429|502|503|504)\b")
 
 
 class DownloadLimitError(RuntimeError):
     """A request would download more light curves than allowed."""
+
+
+def use_gaia_account(user: str, password: str) -> None:
+    """Make later archive calls log in with this account instead of anonymously."""
+    global _gaia_account, _logged_in
+    _gaia_account = (user, password)
+    _logged_in = False
+
+
+def _gaia_client() -> Any:
+    """Return astroquery's Gaia client, logged in once if an account is configured."""
+    global _logged_in
+    from astroquery.gaia import Gaia  # Deferred: importing astroquery is slow.
+
+    if _gaia_account is not None and not _logged_in:
+        user, password = _gaia_account
+        with_retries(lambda: Gaia.login(user=user, password=password))
+        _logged_in = True
+    return Gaia
 
 
 def with_retries[T](
@@ -50,10 +74,10 @@ def with_retries[T](
 
 def run_gaia_query(adql: str) -> Table:
     """Run an asynchronous ADQL job on the Gaia archive and return its result table."""
-    from astroquery.gaia import Gaia  # Deferred: importing astroquery is slow.
+    gaia = _gaia_client()
 
     def run_job() -> Table | None:
-        return cast(Table | None, Gaia.launch_job_async(adql).get_results())
+        return cast(Table | None, gaia.launch_job_async(adql).get_results())
 
     result = with_retries(run_job)
     if result is None:
@@ -74,10 +98,9 @@ def cached_query(adql: str, cache_dir: Path, run: QueryRunner | None = None) -> 
 
 def fetch_gaia_epoch_photometry(source_ids: list[int], data_release: str) -> dict[int, Table]:
     """Download epoch photometry of the given sources through Gaia DataLink."""
-    from astroquery.gaia import Gaia
-
+    gaia = _gaia_client()
     products = with_retries(
-        lambda: Gaia.load_data(
+        lambda: gaia.load_data(
             ids=source_ids,
             data_release=data_release,
             retrieval_type="EPOCH_PHOTOMETRY",
