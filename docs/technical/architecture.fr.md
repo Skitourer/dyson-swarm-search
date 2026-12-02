@@ -130,13 +130,15 @@ Un assombrissement gris est ce que montrerait un essaim, mais aussi une poussiè
 de plus d'un micron environ (Bredall et al. 2020, MNRAS 496, 3257) : il n'exclut que les
 petits grains. Une seconde ligne donne le témoin négatif : la fraction d'étoiles témoins
 trouvées variables face aux autres, qui ne doit pas dépasser α plus trois écarts-types
-binomiaux.
+binomiaux. `negative-control` calcule la même ligne à partir du même échantillon témoin
+sans charger la courbe de lumière du candidat : ce critère pré-enregistré peut ainsi être
+vérifié avant la notation des candidats.
 
 `robustness` refait la même comparaison avec toutes les tolérances divisées et doublées, et
 ne déclare un candidat robuste que si son verdict est identique aux trois échelles
-(pré-enregistrement). Les deux commandes enregistrent leurs résultats dans un fichier CSV
-horodaté de `data/results/`, avec la version du code, le schéma Gaia et l'heure sur chaque
-ligne.
+(pré-enregistrement). Ces commandes, `positive-controls` et `injection-recovery`
+enregistrent leurs résultats dans des fichiers CSV horodatés de `data/results/`, avec la
+version du code, le schéma Gaia et l'heure sur chaque ligne.
 
 Quand l'archive est surchargée (HTTP 429 ou erreur de passerelle 5xx), les requêtes et
 téléchargements sont relancés après 30, 60, 120, 240 et 480 s avant d'abandonner.

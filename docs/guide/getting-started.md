@@ -36,6 +36,7 @@ uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # variability statistics
 uv run dyson-swarm-search control D I           # p-values against matched stars
 uv run dyson-swarm-search robustness D I        # same, tolerances halved and doubled
+uv run dyson-swarm-search negative-control A    # false-positive rate of the controls only
 uv run dyson-swarm-search positive-controls     # known variables, expected ordering
 uv run dyson-swarm-search injection-recovery D  # detection efficiency of simulated swarms
 uv run dyson-swarm-search mie-color-slope       # BP/RP dimming ratio of silicate grains

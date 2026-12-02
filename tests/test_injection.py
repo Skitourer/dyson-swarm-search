@@ -137,15 +137,22 @@ def test_cli_prints_an_efficiency_grid(
     monkeypatch.setattr(cli, "score_light_curve", quick_score)
     command = ["injection-recovery", "D", "--alpha", "0.5", "--size", "14"]
     assert cli.main([*command, "--workers", "1"]) == 0
-    lines = capsys.readouterr().out.splitlines()
+    output = capsys.readouterr().out.splitlines()
+    saved = [Path(line.removeprefix("Results saved to ")) for line in output[-2:]]
+    lines = output[:-2]
     assert lines[0] == "14 control light curves of candidate D"
     assert len(lines) == 2 + 6 + 3
     assert len(lines[7].replace("*", "").split()) == 7
     assert lines[9].startswith(("PASS  seeds 20261202 and 20261203", "FAIL  seeds"))
     assert "covering fraction increases" in lines[10]
+    grid_rows = saved[0].read_text(encoding="utf-8").splitlines()
+    assert grid_rows[0].startswith("label,seed,covering_fraction,element_area_ratio,efficiency")
+    assert len(grid_rows) == 1 + 2 * 6 * 6
+    criteria_rows = saved[1].read_text(encoding="utf-8").splitlines()
+    assert [row.split(",")[1] for row in criteria_rows[1:]] == ["seed_difference", "largest_drop"]
     # Injections are drawn before scoring, so a process pool gives the same grid.
     assert cli.main([*command, "--workers", "2"]) == 0
-    assert capsys.readouterr().out.splitlines() == lines
+    assert capsys.readouterr().out.splitlines()[:-2] == lines
 
 
 def test_grid_criteria_measure_seed_noise_and_drops() -> None:
