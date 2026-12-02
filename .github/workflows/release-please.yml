@@ -4,19 +4,25 @@ on:
   push:
     branches: [main]
 
+# The workflow token stays read-only: release-please writes with the GitHub App token below.
 permissions:
   contents: read
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
-      # Uses the repository's GitHub Actions identity until a dedicated GitHub App is set up
-      # (AGENTS.md section 10). PRs opened with GITHUB_TOKEN do not trigger CI on their own.
+      # Short-lived (1 hour) token of the dedicated release GitHub App (AGENTS.md section 10):
+      # Actions may not create pull requests, and a PR opened by the App triggers CI, unlike
+      # one opened with GITHUB_TOKEN. Variable RELEASE_APP_ID and secret
+      # RELEASE_APP_PRIVATE_KEY: see docs/operations/repository-settings.md.
+      - id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: googleapis/release-please-action@v5
         with:
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

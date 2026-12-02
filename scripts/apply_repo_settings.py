@@ -96,8 +96,8 @@ def main_ruleset() -> Json:
         "target": "branch",
         "enforcement": "active",
         "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
-        # Admins may bypass only through a pull request, never by pushing directly: release
-        # PRs opened with the workflow token do not trigger CI and need a manual merge.
+        # Admins may bypass only through a pull request, never by pushing directly, so a PR
+        # whose checks cannot run (for example a GitHub outage) can still be merged.
         "bypass_actors": [
             {
                 "actor_id": ADMIN_ROLE_ID,

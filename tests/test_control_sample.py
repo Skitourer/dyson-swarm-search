@@ -70,6 +70,14 @@ def test_corrected_excess_factor_is_zero_on_the_isolated_star_trend() -> None:
     assert excess_factor_scatter(18.0) > excess_factor_scatter(12.0) > 0.0059
 
 
+def test_excess_factor_fits_are_used_only_in_their_validity_range() -> None:
+    corrected = corrected_excess_factor(1.2, [-1.5, -1.0, 7.0, 7.5])
+    assert np.isnan(corrected[[0, 3]]).all()
+    assert np.isfinite(corrected[[1, 2]]).all()
+    with pytest.raises(ValueError, match="G > 4"):
+        excess_factor_scatter(4.0)
+
+
 def test_upper_limits_are_not_taken_as_detections(rng: np.random.Generator) -> None:
     # Regression: a W4 upper limit (magnitude without error) looked like a bright detection.
     pool = make_pool(rng)

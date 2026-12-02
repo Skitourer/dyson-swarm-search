@@ -28,6 +28,25 @@ ne peuvent pas le lancer : leur proxy GitHub refuse les modifications de paramè
 | Pages | Publiées par le workflow Docs |
 | Ruleset `Protect main` | Pull request obligatoire, squash uniquement ; checks requis `Lint, type check and test`, `Secret scan`, `analyze` ; historique linéaire ; ni force push ni suppression ; les administrateurs ne peuvent passer outre qu'au travers d'une pull request |
 
-!!! note "release-please"
-    Comme Actions ne peut pas créer de pull requests, release-please reste inactif tant
-    qu'une GitHub App dédiée n'est pas configurée (conventions, section 10).
+## GitHub App de publication
+
+Actions ne peut pas créer de pull requests : release-please ouvre donc sa PR de version avec
+un jeton de la GitHub App dédiée `skitourer-publication` (conventions, section 10). Une PR
+ouverte par l'App déclenche aussi la CI, contrairement à une PR ouverte avec le jeton du
+workflow. Configuration, une seule fois :
+
+1. Installer l'App sur le dépôt : GitHub → Settings → Applications → l'App →
+   *Configure* → *Only select repositories*. Elle doit avoir l'accès en lecture et écriture
+   au code, aux issues et aux pull requests.
+2. Dans les réglages de l'App (Settings → Developer settings → GitHub Apps → l'App), noter
+   l'*App ID* de l'onglet *General* et générer une clé dans *Credentials* → *Key pairs*.
+3. Enregistrer les deux dans le dépôt, puis supprimer le fichier de clé téléchargé (une
+   nouvelle clé peut être générée à tout moment) :
+
+    ```bash
+    gh variable set RELEASE_APP_ID --body <App ID> --repo Skitourer/dyson-swarm-search
+    gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search < key.pem
+    ```
+
+    Dans PowerShell, passer la clé par un pipe :
+    `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search`.
