@@ -2,8 +2,9 @@
 
 !!! note "Version 2, frozen on 2 December 2026"
     Frozen with the code by release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) and archived on
-    Zenodo, before any DR4 light curve of a candidate was fetched. Version 1 was frozen
-    with release 0.4.0 the same day; the changes are listed at the end. Only a new dated
+    Zenodo ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), before any
+    DR4 light curve of a candidate was fetched. Version 1 was frozen with release 0.4.0 the
+    same day; the changes are listed at the end. Only a new dated
     version may change this document, and the analysis reports which version it followed.
 
 **Version**: 2 · **Code**: release 0.7.1 · **Data**: Gaia DR4 epoch photometry, AllWISE.
