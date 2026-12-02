@@ -1,6 +1,6 @@
 [project]
 name = "dyson-swarm-search"
-version = "0.7.1"
+version = "0.8.0"
 description = "Search for partial Dyson swarms by combining Gaia DR4 epoch photometry with WISE infrared excess."
 readme = "README.md"
 license = "MIT"

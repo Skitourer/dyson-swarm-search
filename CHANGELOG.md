@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.7.1...dyson-swarm-search-v0.8.0) (2026-12-02)
+
+
+### Features
+
+* compute the Mie colour slope of a grain size distribution ([#35](https://github.com/Skitourer/dyson-swarm-search/issues/35)) ([ad071c1](https://github.com/Skitourer/dyson-swarm-search/commit/ad071c13bf19cd4c630183f797b8a7c43fe9a3d1))
+* save validation results and check the negative control alone ([#37](https://github.com/Skitourer/dyson-swarm-search/issues/37)) ([dfb617a](https://github.com/Skitourer/dyson-swarm-search/commit/dfb617aec52c0f78b086ad1a919fd884b916c52d))
+
+
+### Documentation
+
+* add the scoring runbook ([#36](https://github.com/Skitourer/dyson-swarm-search/issues/36)) ([dd00896](https://github.com/Skitourer/dyson-swarm-search/commit/dd008969b545f511128777b3fe1c4809818732cd))
+* cite the Zenodo DOI of pre-registration version 2 ([#32](https://github.com/Skitourer/dyson-swarm-search/issues/32)) ([3b3a292](https://github.com/Skitourer/dyson-swarm-search/commit/3b3a292fb06be447fb21e4432ad82ccf8191138e))
+
 ## [0.7.1](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.7.0...dyson-swarm-search-v0.7.1) (2026-12-02)
 
 
