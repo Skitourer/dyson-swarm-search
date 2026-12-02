@@ -36,7 +36,13 @@ SOLAR_RADIUS_M: Final = 6.957e8
 ASTRONOMICAL_UNIT_M: Final = 149_597_870_700.0
 SECONDS_PER_DAY: Final = 86_400.0
 
+# Pass criteria of the injection test and exclusion level of the upper limits, fixed by the
+# pre-registration (docs/technical/pre-registration.md).
+EFFICIENCY_TOLERANCE: Final = 0.05
+EXCLUSION_EFFICIENCY: Final = 0.95
+
 Scorer = Callable[[LightCurve], VariabilityScore]
+EfficiencyGrid = Sequence[Sequence[float]]
 # Same signature as the built-in map, so a process pool's map can score in parallel.
 Mapper = Callable[[Scorer, Iterable[LightCurve]], Iterable[VariabilityScore]]
 
@@ -164,3 +170,20 @@ def detection_efficiency(
         others = [*reference[:index], *reference[index + 1 :]]
         detected += is_detected(injected_score, others, alpha)
     return detected / len(light_curves)
+
+
+def seed_difference(first: EfficiencyGrid, second: EfficiencyGrid) -> float:
+    """Return the largest efficiency difference between two grids drawn with other seeds."""
+    return float(np.max(np.abs(np.asarray(first) - np.asarray(second))))
+
+
+def largest_drop(grid: EfficiencyGrid) -> float:
+    """Return the largest efficiency fall between consecutive covering fractions.
+
+    Rows are increasing covering fractions and columns element sizes; a larger covering
+    fraction should never be harder to detect, so a drop beyond noise flags a problem.
+    """
+    efficiencies = np.asarray(grid, dtype=np.float64)
+    if len(efficiencies) < 2:
+        return 0.0
+    return float(max(0.0, np.max(efficiencies[:-1] - efficiencies[1:])))

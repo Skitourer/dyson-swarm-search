@@ -123,4 +123,8 @@ and measures the fraction detected (research plan, step 3).
 Scoring costs about 0.2 s per light curve, mostly the exact Lomb-Scargle periodogram
 (astropy's compiled direct sum). `--workers` (all CPUs by default) scores the curves in a
 process pool; the injections are drawn beforehand, so the grid does not depend on the
-number of workers. On 20 CPUs a full grid on 1,000 control stars takes about ten minutes.
+number of workers. The grid is drawn twice, with `--seed` and the next seed, to check the
+pre-registered criteria: the two grids differ by at most 0.05, and the efficiency never
+falls by more than 0.05 when the covering fraction increases. Cells marked `*` (efficiency
+≥ 0.95) are the swarms excluded if the candidate is quiet. On 20 CPUs both grids on 1,000
+control stars take about twenty minutes.

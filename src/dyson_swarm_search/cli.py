@@ -34,10 +34,14 @@ from dyson_swarm_search.control_sample import (
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
 from dyson_swarm_search.injection import (
+    EFFICIENCY_TOLERANCE,
+    EXCLUSION_EFFICIENCY,
     Mapper,
     Swarm,
     crossing_time_day,
     detection_efficiency,
+    largest_drop,
+    seed_difference,
 )
 from dyson_swarm_search.positive_controls import (
     PREDICTIONS,
@@ -299,30 +303,60 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
     target = star_properties(rows, 0)
     control_ids = _control_ids(target, settings, arguments.size, MatchTolerance())
     light_curves = list(_light_curves_by_source(control_ids, settings).values())
-    rng = np.random.default_rng(arguments.seed)
     print(f"{len(light_curves)} control light curves of candidate {candidate.label}")
     with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
         reference = list(mapper(score_light_curve, light_curves))
-        print("covering  " + "  ".join(f"a={ratio:<8.0e}" for ratio in _ELEMENT_AREA_RATIOS))
-        for covering_fraction in _COVERING_FRACTIONS:
-            efficiencies = []
-            for ratio in _ELEMENT_AREA_RATIOS:
-                crossing = crossing_time_day(
-                    arguments.star_radius, arguments.star_mass, arguments.orbit, ratio
-                )
-                swarm = Swarm(covering_fraction, ratio, crossing)
-                efficiencies.append(
-                    detection_efficiency(
-                        light_curves,
-                        swarm,
-                        rng,
-                        arguments.alpha,
-                        reference=reference,
-                        mapper=mapper,
-                    )
-                )
-            print(f"{covering_fraction:<8}  " + "  ".join(f"{e:>10.2f}" for e in efficiencies))
+        # A second seed checks that the grid does not depend on the random draws.
+        grid, other_seed_grid = (
+            _efficiency_grid(light_curves, reference, seed, arguments, mapper)
+            for seed in (arguments.seed, arguments.seed + 1)
+        )
+    print("covering  " + "  ".join(f"a={ratio:<8.0e}" for ratio in _ELEMENT_AREA_RATIOS))
+    for covering_fraction, efficiencies in zip(_COVERING_FRACTIONS, grid, strict=True):
+        cells = (f"{e:>9.2f}{'*' if e >= EXCLUSION_EFFICIENCY else ' '}" for e in efficiencies)
+        print(f"{covering_fraction:<8}  " + "  ".join(cells))
+    print(f"* excluded if the candidate is quiet (efficiency >= {EXCLUSION_EFFICIENCY})")
+    difference = seed_difference(grid, other_seed_grid)
+    print(
+        f"{_pass_or_fail(difference)}  seeds {arguments.seed} and {arguments.seed + 1} differ "
+        f"by at most {difference:.2f} (limit {EFFICIENCY_TOLERANCE})"
+    )
+    drop = largest_drop(grid)
+    print(
+        f"{_pass_or_fail(drop)}  efficiency falls by at most {drop:.2f} when the covering "
+        f"fraction increases (limit {EFFICIENCY_TOLERANCE})"
+    )
     return 0
+
+
+def _pass_or_fail(deviation: float) -> str:
+    return "PASS" if deviation <= EFFICIENCY_TOLERANCE else "FAIL"
+
+
+def _efficiency_grid(
+    light_curves: list[LightCurve],
+    reference: list[VariabilityScore],
+    seed: int,
+    arguments: argparse.Namespace,
+    mapper: Mapper,
+) -> list[list[float]]:
+    """Return detection efficiencies, rows by covering fraction, columns by element size."""
+    rng = np.random.default_rng(seed)
+    grid: list[list[float]] = []
+    for covering_fraction in _COVERING_FRACTIONS:
+        row: list[float] = []
+        for ratio in _ELEMENT_AREA_RATIOS:
+            crossing = crossing_time_day(
+                arguments.star_radius, arguments.star_mass, arguments.orbit, ratio
+            )
+            swarm = Swarm(covering_fraction, ratio, crossing)
+            row.append(
+                detection_efficiency(
+                    light_curves, swarm, rng, arguments.alpha, reference=reference, mapper=mapper
+                )
+            )
+        grid.append(row)
+    return grid
 
 
 @contextmanager

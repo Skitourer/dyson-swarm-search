@@ -15,6 +15,8 @@ from dyson_swarm_search.injection import (
     elements_in_front,
     hidden_fraction,
     inject,
+    largest_drop,
+    seed_difference,
 )
 from dyson_swarm_search.variability import (
     LightCurve,
@@ -137,8 +139,18 @@ def test_cli_prints_an_efficiency_grid(
     assert cli.main([*command, "--workers", "1"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "14 control light curves of candidate D"
-    assert len(lines) == 2 + 6
-    assert len(lines[-1].split()) == 7
+    assert len(lines) == 2 + 6 + 3
+    assert len(lines[7].replace("*", "").split()) == 7
+    assert lines[9].startswith(("PASS  seeds 20261202 and 20261203", "FAIL  seeds"))
+    assert "covering fraction increases" in lines[10]
     # Injections are drawn before scoring, so a process pool gives the same grid.
     assert cli.main([*command, "--workers", "2"]) == 0
     assert capsys.readouterr().out.splitlines() == lines
+
+
+def test_grid_criteria_measure_seed_noise_and_drops() -> None:
+    grid = [[0.0, 0.1], [0.5, 0.9], [0.48, 1.0]]
+    assert seed_difference(grid, [[0.0, 0.1], [0.53, 0.9], [0.48, 0.99]]) == pytest.approx(0.03)
+    assert largest_drop(grid) == pytest.approx(0.02)
+    assert largest_drop([[0.2, 0.3]]) == 0.0
+    assert largest_drop([[0.1], [0.2]]) == 0.0

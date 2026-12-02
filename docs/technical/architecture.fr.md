@@ -132,5 +132,9 @@ candidat et mesure la fraction détectée (plan de recherche, étape 3).
 La notation coûte environ 0,2 s par courbe de lumière, surtout le périodogramme de
 Lomb-Scargle exact (somme directe compilée d'astropy). `--workers` (tous les processeurs
 par défaut) note les courbes dans un groupe de processus ; les injections sont tirées
-avant, donc la grille ne dépend pas du nombre de processus. Sur 20 processeurs, une grille
-complète sur 1 000 étoiles témoins prend une dizaine de minutes.
+avant, donc la grille ne dépend pas du nombre de processus. La grille est tirée deux
+fois, avec `--seed` et la graine suivante, pour vérifier les critères pré-enregistrés : les
+deux grilles diffèrent d'au plus 0,05, et l'efficacité ne baisse jamais de plus de 0,05
+quand la fraction de couverture augmente. Les cases marquées `*` (efficacité ≥ 0,95) sont
+les essaims exclus si le candidat est calme. Sur 20 processeurs, les deux grilles sur
+1 000 étoiles témoins prennent une vingtaine de minutes.
