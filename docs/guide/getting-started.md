@@ -18,7 +18,7 @@ command: `uv run --env-file .env dyson-swarm-search …`.
 | Variable | Default | Meaning |
 |---|---|---|
 | `DSS_DATA_DIR` | `data` | Cache folder for query results and light curves |
-| `DSS_GAIA_SCHEMA` | `gaiadr3` | Gaia archive schema; switch to `gaiadr4` once DR4 is public |
+| `DSS_GAIA_SCHEMA` | `gaiadr3` | Gaia archive schema, `gaiadr3` or `gaiadr4`; with `gaiadr4`, candidates are mapped to their DR4 source first |
 | `DSS_MAX_EPOCH_DOWNLOADS` | `2000` | Most light curves one command may download; it refuses to start beyond |
 | `DSS_GAIA_USER`, `DSS_GAIA_PASSWORD` | empty | Optional [Gaia archive account](https://www.cosmos.esa.int/web/gaia-users/register); set both or neither |
 
@@ -30,6 +30,7 @@ in `.env`, which git ignores.
 
 ```bash
 uv run dyson-swarm-search candidates            # published candidates A to J
+uv run dyson-swarm-search identifiers D I       # DR3 to DR4 source ids (gaiadr4)
 uv run dyson-swarm-search query D I             # Gaia + AllWISE photometry
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # variability statistics
@@ -46,6 +47,11 @@ the Parquet files in `DSS_DATA_DIR` instead of the archive.
 !!! note "Gaia DR3"
     In DR3, epoch photometry exists only for sources classified as variable, so most
     candidates return none. That is expected: DR4 publishes it for every source.
+
+!!! note "Gaia DR4"
+    With `DSS_GAIA_SCHEMA=gaiadr4`, a candidate whose DR3 source is merged, split or
+    missing in DR4 is reported and not scored; `identifiers` lists the status of each.
+    `positive-controls` always uses the Gaia DR3 variables it was pre-registered with.
 
 ## Storage
 

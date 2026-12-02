@@ -106,7 +106,11 @@ def test_cli_reports_positive_controls(
 ) -> None:
     class_ids = {"vari_eclipsing_binary": [11, 12], "vari_rotation_modulation": [21]}
 
+    queries: list[str] = []
+    releases: set[str] = set()
+
     def fake_run(adql: str) -> Table:
+        queries.append(adql)
         for table, ids in class_ids.items():
             if table in adql:
                 return Table({"source_id": ids, "phot_g_mean_mag": [15.0] * len(ids)})
@@ -115,12 +119,17 @@ def test_cli_reports_positive_controls(
         return Table({"source_id": np.array([], dtype=np.int64), "phot_g_mean_mag": []})
 
     def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        releases.add(data_release)
         return {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
 
     monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    # Pre-registered on DR3 variables: the configured DR4 schema must not apply.
+    monkeypatch.setenv("DSS_GAIA_SCHEMA", "gaiadr4")
     monkeypatch.setattr(archive, "run_gaia_query", fake_run)
     monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
     assert cli.main(["positive-controls", "--per-class", "2", "--workers", "1"]) == 0
+    assert all("gaiadr3." in query and "gaiadr4" not in query for query in queries)
+    assert releases == {"Gaia DR3"}
     output = capsys.readouterr().out
     assert "young_stellar_object       0  no epoch photometry" in output
     assert "N/A   young stellar objects are less periodic than eclipsing binaries" in output

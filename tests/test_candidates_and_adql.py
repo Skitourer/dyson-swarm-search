@@ -1,6 +1,10 @@
 import pytest
 
-from dyson_swarm_search.adql import nearby_wise_detected_query, sources_with_wise_query
+from dyson_swarm_search.adql import (
+    dr3_neighbourhood_query,
+    nearby_wise_detected_query,
+    sources_with_wise_query,
+)
 from dyson_swarm_search.candidates import (
     HEPHAISTOS_CANDIDATES,
     ContaminationVerdict,
@@ -30,11 +34,34 @@ def test_candidate_lookup_is_case_insensitive() -> None:
 
 
 def test_sources_query_lists_ids_and_joins_allwise() -> None:
-    query = sources_with_wise_query([1, 22], "gaiadr4")
-    assert "FROM gaiadr4.gaia_source AS g" in query
-    assert "gaiadr4.allwise_best_neighbour" in query
+    query = sources_with_wise_query([1, 22], "gaiadr3")
+    assert "FROM gaiadr3.gaia_source AS g" in query
+    assert "gaiadr3.allwise_best_neighbour AS x ON x.source_id = g.source_id" in query
+    assert "g.phot_bp_rp_excess_factor" in query
     assert "w.w4mpro_error" in query
     assert query.endswith("WHERE g.source_id IN (1, 22)")
+
+
+def test_dr4_query_reaches_allwise_through_probable_dr3_matches() -> None:
+    query = sources_with_wise_query([1, 22], "gaiadr4")
+    assert "FROM gaiadr4.gaia_source AS g" in query
+    assert "gaiadr4.dr3_neighbourhood AS n" in query
+    assert "n.probable_match = 'true'" in query
+    assert "gaiadr3.allwise_best_neighbour AS x ON x.source_id = n.dr3_source_id" in query
+    assert "gaiadr4.allwise_best_neighbour" not in query
+    assert (
+        "(g.phot_bp_mean_flux + g.phot_rp_mean_flux) / g.phot_g_mean_flux "
+        "AS phot_bp_rp_excess_factor"
+    ) in query
+    assert query.endswith("WHERE g.source_id IN (1, 22)")
+
+
+def test_neighbourhood_query_includes_second_level_neighbours() -> None:
+    query = dr3_neighbourhood_query([5, 6])
+    assert "FROM gaiadr4.dr3_neighbourhood AS n" in query
+    assert "WHERE m.dr3_source_id IN (5, 6))" in query
+    with pytest.raises(ValueError, match="source_ids"):
+        dr3_neighbourhood_query([0])
 
 
 @pytest.mark.parametrize("schema", ["gaiadr3; DROP", "public", ""])

@@ -10,6 +10,7 @@ import pytest
 from astropy.table import Table
 
 from dyson_swarm_search import archive, cli
+from dyson_swarm_search.candidates import candidate_by_label
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
 from tests.conftest import make_epoch_table, make_long_epoch_table, star_rows
 
@@ -208,3 +209,41 @@ def test_cli_robustness_compares_verdicts_across_tolerance_scales(
     assert lines[1].split() == ["D", "not_tested", "not_tested", "not_tested", "yes"]
     saved = Path(lines[2].removeprefix("Results saved to "))
     assert len(saved.read_text(encoding="utf-8").splitlines()) == 1 + 3
+
+
+def test_cli_maps_candidates_to_dr4_sources(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    candidate_d = 2660349163149053824
+    candidate_i = candidate_by_label("I").gaia_dr3_source_id
+    queries: list[str] = []
+
+    def fake_run(adql: str) -> Table:
+        queries.append(adql)
+        if "dr3_neighbourhood AS n\nWHERE" in adql:
+            # D is renamed to 77 in DR4, I is split into 88 and 89.
+            return Table(
+                {
+                    "source_id": [77, 88, 89],
+                    "dr3_source_id": [candidate_d, candidate_i, candidate_i],
+                    "probable_match": [True, True, True],
+                }
+            )
+        return star_rows([77], rng)
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("DSS_GAIA_SCHEMA", "gaiadr4")
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+
+    assert cli.main(["identifiers", "D", "I"]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1].split() == ["D", str(candidate_d), "77", "renamed"]
+    assert lines[2].split() == ["I", str(candidate_i), "split"]
+
+    assert cli.main(["query", "D", "I"]) == 0
+    captured = capsys.readouterr()
+    assert "I      not scored: DR4 source split" in captured.err
+    assert queries[-1].endswith("WHERE g.source_id IN (77)")

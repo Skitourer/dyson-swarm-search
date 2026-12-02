@@ -4,7 +4,7 @@
 flowchart LR
     candidates[candidates.py<br>published targets] --> adql[adql.py<br>query builders]
     adql --> archive[archive.py<br>Gaia archive + Parquet cache]
-    archive --> epoch[epoch_photometry.py<br>long format to light curve]
+    archive --> epoch[epoch_photometry.py<br>transits to light curve]
     epoch --> variability[variability.py<br>statistics]
     sed[sed.py<br>swarm SED model] -.-> ranking[(ranking, next step)]
     variability --> control[control_sample.py<br>matched stars, p-values]
@@ -18,7 +18,8 @@ flowchart LR
 | `candidates` | Published candidates and contamination verdicts | yes |
 | `sed` | Star plus swarm spectral energy distribution (Wright et al. 2014) | yes |
 | `variability` | Light-curve statistics | yes |
-| `epoch_photometry` | Pivot of Gaia DataLink rows into simultaneous G, BP, RP | yes |
+| `epoch_photometry` | Gaia DataLink transits into simultaneous G, BP, RP | yes |
+| `identifiers` | Gaia DR3 to DR4 source correspondence | yes |
 | `control_sample` | Matched control stars without infrared excess, empirical p-values | yes |
 | `positive_controls` | Known variable classes and their expected ordering | yes |
 | `injection` | Simulated swarm occultations and detection efficiency | yes |
@@ -64,6 +65,25 @@ The tolerances are design choices frozen at pre-registration and checked with
 `--tolerance-scale 0.5` and `2`. With 1,000 stars the smallest p-value is about 0.001,
 enough for 7 candidates × 5 statistics after a Bonferroni correction. In DR3, quiet control
 stars have no epoch photometry, so the command becomes useful with DR4.
+
+## Gaia DR4
+
+With `DSS_GAIA_SCHEMA=gaiadr4`:
+
+- **Identifiers.** Candidates are published with DR3 source ids. `identifiers` reads
+  `gaiadr4.dr3_neighbourhood` and keeps a candidate only if its DR3 source has exactly one
+  probable DR4 match that matches no other DR3 source (`unchanged` or `renamed`); a
+  `split`, `merged` or `missing` source is reported and not scored (pre-registration,
+  Targets). Every candidate command applies this mapping.
+- **AllWISE.** DR4 has no AllWISE cross-match, so a DR4 source goes through its probable
+  DR3 match and the DR3 cross-match; a source with two probable DR3 matches is dropped.
+  The BP/RP excess factor is recomputed from the mean fluxes ([ADR 0004](../decisions/0004-dr4-allwise-through-dr3.md)).
+- **Epoch photometry.** DataLink serves the `DATAMODEL_STANDARD` structure, one row per
+  transit. A transit is dropped when every AF flux was discarded (`g_n_obs` = 0) or when
+  BP or RP was excluded from the mean photometry by pre-filtering (bit 6 of
+  `phot_ccd_proc_flags`), the DR4 counterpart of DR3's `rejected_by_photometry`. Outlier
+  rejection (bit 7) is ignored on purpose: a deep dip is such an outlier.
+- **Positive controls** stay on the Gaia DR3 variables of the pre-registration.
 
 ## Positive controls
 

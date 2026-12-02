@@ -334,3 +334,15 @@ def _normalized_differences(
     )
     # Missing values become infinite differences so the star is never selected.
     return np.nan_to_num(np.vstack(rows), nan=np.inf, posinf=np.inf, neginf=-np.inf)
+
+
+def drop_repeated_sources(columns: Mapping[str, ArrayLike]) -> dict[str, NDArray[Any]]:
+    """Remove every row of a source listed more than once.
+
+    In Gaia DR4 a source with two probable DR3 counterparts gets two AllWISE rows; its
+    infrared photometry is then ambiguous, so the star is neither candidate nor control.
+    """
+    source_ids = np.asarray(columns["source_id"], dtype=np.int64)
+    unique_ids, counts = np.unique(source_ids, return_counts=True)
+    keep = np.isin(source_ids, unique_ids[counts == 1])
+    return {name: np.asarray(values)[keep] for name, values in columns.items()}

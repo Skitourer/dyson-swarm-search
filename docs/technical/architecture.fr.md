@@ -4,7 +4,7 @@
 flowchart LR
     candidates[candidates.py<br>cibles publiées] --> adql[adql.py<br>constructeurs de requêtes]
     adql --> archive[archive.py<br>archive Gaia + cache Parquet]
-    archive --> epoch[epoch_photometry.py<br>format long vers courbe de lumière]
+    archive --> epoch[epoch_photometry.py<br>transits vers courbe de lumière]
     epoch --> variability[variability.py<br>statistiques]
     sed[sed.py<br>modèle SED de l'essaim] -.-> ranking[(classement, étape suivante)]
     variability --> control[control_sample.py<br>étoiles témoins, p-valeurs]
@@ -18,7 +18,8 @@ flowchart LR
 | `candidates` | Candidats publiés et verdicts de contamination | oui |
 | `sed` | Distribution spectrale d'énergie étoile plus essaim (Wright et al. 2014) | oui |
 | `variability` | Statistiques de courbe de lumière | oui |
-| `epoch_photometry` | Pivot des lignes Gaia DataLink en G, BP, RP simultanés | oui |
+| `epoch_photometry` | Transits Gaia DataLink en G, BP, RP simultanés | oui |
+| `identifiers` | Correspondance des sources Gaia DR3 et DR4 | oui |
 | `control_sample` | Étoiles témoins appariées sans excès infrarouge, p-valeurs empiriques | oui |
 | `positive_controls` | Classes de variables connues et leur ordre attendu | oui |
 | `injection` | Occultations d'essaim simulées et efficacité de détection | oui |
@@ -68,6 +69,27 @@ Les tolérances sont des choix de conception figés au pré-enregistrement et v�
 0,001, assez pour 7 candidats × 5 statistiques après correction de Bonferroni. Dans DR3,
 les étoiles témoins calmes n'ont pas de photométrie par époque : la commande devient utile
 avec DR4.
+
+## Gaia DR4
+
+Avec `DSS_GAIA_SCHEMA=gaiadr4` :
+
+- **Identifiants.** Les candidats sont publiés avec des identifiants DR3. `identifiers`
+  lit `gaiadr4.dr3_neighbourhood` et ne garde un candidat que si sa source DR3 a
+  exactement une correspondance DR4 probable, qui ne correspond à aucune autre source DR3
+  (`unchanged` ou `renamed`) ; une source `split` (scindée), `merged` (fusionnée) ou
+  `missing` (absente) est signalée et n'est pas notée (pré-enregistrement, Cibles). Toutes
+  les commandes sur les candidats appliquent cette correspondance.
+- **AllWISE.** DR4 n'a pas de correspondance avec AllWISE : une source DR4 passe par sa
+  correspondance DR3 probable puis par la correspondance de DR3 ; une source avec deux
+  correspondances DR3 probables est écartée. Le facteur d'excès BP/RP est recalculé à
+  partir des flux moyens ([ADR 0004](../decisions/0004-dr4-allwise-through-dr3.md)).
+- **Photométrie par époque.** DataLink sert la structure `DATAMODEL_STANDARD`, une ligne
+  par transit. Un transit est écarté quand tous ses flux AF ont été rejetés (`g_n_obs` = 0)
+  ou quand BP ou RP a été exclu de la photométrie moyenne par le préfiltrage (bit 6 de
+  `phot_ccd_proc_flags`), l'équivalent DR4 de `rejected_by_photometry` dans DR3. Le rejet
+  des valeurs aberrantes (bit 7) est volontairement ignoré : un creux profond en est une.
+- **Les témoins positifs** restent les variables de Gaia DR3 du pré-enregistrement.
 
 ## Témoins positifs
 
