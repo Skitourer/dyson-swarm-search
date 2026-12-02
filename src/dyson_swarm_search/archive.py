@@ -11,7 +11,7 @@ from typing import Any, Final, cast
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
-from astropy.table import MaskedColumn, Table
+from astropy.table import Column, MaskedColumn, Table
 from numpy.typing import NDArray
 
 QueryRunner = Callable[[str], Table]
@@ -104,17 +104,50 @@ def fetch_gaia_epoch_photometry(source_ids: list[int], data_release: str) -> dic
             ids=source_ids,
             data_release=data_release,
             retrieval_type="EPOCH_PHOTOMETRY",
-            data_structure="INDIVIDUAL",
+            # The archive refuses the former INDIVIDUAL structure since Gaia DR4.
+            data_structure="DATAMODEL_STANDARD",
             format="votable",
         )
     )
     tables: dict[int, Table] = {}
     for product_tables in products.values():
         for votable in cast(list[Any], product_tables):
-            table = cast(Table, votable.to_table())
+            table = flatten_array_columns(cast(Table, votable.to_table()))
             if len(table) > 0:
-                tables[int(table_columns(table)["source_id"][0])] = table
+                source_id = _source_id_param(votable)
+                table["source_id"] = np.full(len(table), source_id, dtype=np.int64)
+                tables[source_id] = table
     return tables
+
+
+def _source_id_param(votable: Any) -> int:
+    """Return the source_id the DATAMODEL_STANDARD structure stores as a table parameter."""
+    for param in votable.params:
+        if param.name == "source_id":
+            return int(param.value)
+    raise ValueError("epoch photometry table has no source_id parameter")
+
+
+def flatten_array_columns(table: Table) -> Table:
+    """Split each fixed-length array column into one column per element, name_0, name_1...
+
+    Parquet columns written here hold scalars only; per-CCD flags arrive as arrays.
+    """
+    flat = Table()
+    for name in table.colnames:
+        column = cast(Column, table[name])
+        if column.ndim == 1 and column.dtype != object:
+            flat[name] = column
+            continue
+        try:
+            values = np.asarray(column.tolist())
+        except ValueError as error:  # numpy refuses ragged nested lists
+            raise ValueError(f"column {name} holds arrays of unequal lengths") from error
+        if values.ndim != 2:
+            raise ValueError(f"column {name} holds arrays of unequal lengths")
+        for index in range(values.shape[1]):
+            flat[f"{name}_{index}"] = values[:, index]
+    return flat
 
 
 def cached_epoch_photometry(

@@ -1,17 +1,21 @@
 """Conversion of Gaia epoch photometry tables into light curves (pure).
 
-Gaia DataLink serves epoch photometry in long format, one row per band and transit, with the
-columns used below (Gaia DR3 DataLink product ``EPOCH_PHOTOMETRY``, INDIVIDUAL structure).
+Gaia DataLink serves the ``EPOCH_PHOTOMETRY`` product in the ``DATAMODEL_STANDARD``
+structure: one row per transit with G, BP and RP side by side (Gaia DR4 documentation,
+release 1.0, section 25.12.1). Light curves cached earlier came in the retired
+``INDIVIDUAL`` structure: one row per band and transit (Gaia DR3 documentation, section
+20.7.1). Both are read.
 """
 
 from collections.abc import Mapping
+from typing import Final
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from dyson_swarm_search.variability import LightCurve
 
-REQUIRED_COLUMNS = (
+LONG_FORMAT_COLUMNS = (
     "transit_id",
     "band",
     "time",
@@ -21,13 +25,74 @@ REQUIRED_COLUMNS = (
 )
 
 
+WIDE_FORMAT_COLUMNS = (
+    "transit_id",
+    "g_n_obs",
+    "g_obs_time",
+    "g_flux",
+    "g_flux_error",
+    "bp_flux",
+    "rp_flux",
+)
+
+# phot_ccd_proc_flags holds one short per CCD in the order SM, AF1-9, BP, RP (Gaia DR4
+# documentation, release 1.0, section 25.12.1). The cache stores it as one column per CCD.
+CCD_FLAG_COLUMN: Final = "phot_ccd_proc_flags_{index}"
+BP_CCD_INDEX: Final = 10
+RP_CCD_INDEX: Final = 11
+# Bit 6: CCD transit excluded from the mean source photometry by pre-filtering on its
+# acquisition and processing flags, the DR4 counterpart of DR3's rejected_by_photometry.
+# Bit 7 (outlier rejection) is deliberately ignored: a deep dip is exactly such an outlier.
+PREFILTER_EXCLUDED_BIT: Final = 1 << 6
+
+
 def light_curve_from_epoch_rows(columns: Mapping[str, ArrayLike]) -> LightCurve:
-    """Pivot long-format epoch photometry into a light curve with simultaneous G, BP and RP.
+    """Convert Gaia epoch photometry, in either structure, into a light curve.
 
     Transits rejected by the Gaia photometric processing, or missing one of the three bands,
     are dropped so that colour statistics always compare simultaneous measurements.
     """
-    missing = [name for name in REQUIRED_COLUMNS if name not in columns]
+    if "band" in columns:
+        return _light_curve_from_long_rows(columns)
+    return _light_curve_from_wide_rows(columns)
+
+
+def _light_curve_from_wide_rows(columns: Mapping[str, ArrayLike]) -> LightCurve:
+    flag_columns = [CCD_FLAG_COLUMN.format(index=index) for index in (BP_CCD_INDEX, RP_CCD_INDEX)]
+    missing = [name for name in (*WIDE_FORMAT_COLUMNS, *flag_columns) if name not in columns]
+    if missing:
+        raise ValueError(f"epoch photometry is missing columns: {missing}")
+
+    g_flux = np.asarray(columns["g_flux"], dtype=np.float64)
+    bp_flux = np.asarray(columns["bp_flux"], dtype=np.float64)
+    rp_flux = np.asarray(columns["rp_flux"], dtype=np.float64)
+    bp_flags, rp_flags = (np.asarray(columns[name], dtype=np.int64) for name in flag_columns)
+    # g_n_obs = 0 means every AF CCD flux of the transit was discarded (DR4 documentation).
+    usable = (
+        (np.asarray(columns["g_n_obs"], dtype=np.int64) > 0)
+        & (bp_flags & PREFILTER_EXCLUDED_BIT == 0)
+        & (rp_flags & PREFILTER_EXCLUDED_BIT == 0)
+        & _positive(g_flux)
+        & _positive(bp_flux)
+        & _positive(rp_flux)
+    )
+    order = np.argsort(np.asarray(columns["transit_id"], dtype=np.int64)[usable], kind="stable")
+    return LightCurve(
+        times_day=np.asarray(columns["g_obs_time"], dtype=np.float64)[usable][order],
+        g_flux=g_flux[usable][order],
+        g_flux_error=np.asarray(columns["g_flux_error"], dtype=np.float64)[usable][order],
+        bp_flux=bp_flux[usable][order],
+        rp_flux=rp_flux[usable][order],
+    )
+
+
+def _positive(values: NDArray[np.float64]) -> NDArray[np.bool_]:
+    with np.errstate(invalid="ignore"):
+        return np.isfinite(values) & (values > 0)
+
+
+def _light_curve_from_long_rows(columns: Mapping[str, ArrayLike]) -> LightCurve:
+    missing = [name for name in LONG_FORMAT_COLUMNS if name not in columns]
     if missing:
         raise ValueError(f"epoch photometry is missing columns: {missing}")
 
