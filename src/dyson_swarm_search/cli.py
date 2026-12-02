@@ -5,7 +5,7 @@ import sys
 from collections.abc import Sequence
 
 from dyson_swarm_search import archive
-from dyson_swarm_search.adql import sources_with_wise_query
+from dyson_swarm_search.adql import control_pool_query, sources_with_wise_query
 from dyson_swarm_search.candidates import (
     HEPHAISTOS_CANDIDATES,
     Candidate,
@@ -13,8 +13,16 @@ from dyson_swarm_search.candidates import (
     viable_candidates,
 )
 from dyson_swarm_search.config import Settings, load_settings
+from dyson_swarm_search.control_sample import (
+    DEFAULT_CONTROL_SIZE,
+    score_percentiles,
+    select_control_sample,
+    star_properties,
+)
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
-from dyson_swarm_search.variability import score_light_curve
+from dyson_swarm_search.variability import VariabilityScore, score_light_curve
+
+_STATISTICS_HEADER = "excess_var  asymmetry  dip_frac  color_slope  period_power"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -42,7 +50,26 @@ def _parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=help_text)
         command.add_argument("labels", nargs="*", help="candidate labels (default: all viable)")
         command.set_defaults(handler=handler)
+
+    control = commands.add_parser(
+        "control", help="rank candidate statistics as percentiles of a matched control sample"
+    )
+    control.add_argument("labels", nargs="*", help="candidate labels (default: all viable)")
+    control.add_argument(
+        "--size",
+        type=_positive_int,
+        default=DEFAULT_CONTROL_SIZE,
+        help="control stars per candidate",
+    )
+    control.set_defaults(handler=_rank_against_controls)
     return parser
+
+
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return value
 
 
 def _selected(labels: Sequence[str]) -> tuple[Candidate, ...]:
@@ -88,7 +115,7 @@ def _score_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
         settings.gaia_data_release,
         settings.data_dir,
     )
-    print("label  epochs  excess_var  asymmetry  dip_frac  color_slope  period_power")
+    print(f"label  epochs  {_STATISTICS_HEADER}")
     for candidate in candidates:
         path = paths.get(candidate.gaia_dr3_source_id)
         if path is None:
@@ -103,6 +130,59 @@ def _score_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
             f"{score.periodicity_power:>12.3f}"
         )
     return 0
+
+
+def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) -> int:
+    candidates = _selected(arguments.labels)
+    ids = [candidate.gaia_dr3_source_id for candidate in candidates]
+    rows = archive.read_columns(
+        archive.cached_query(sources_with_wise_query(ids, settings.gaia_schema), settings.data_dir)
+    )
+    row_index = {int(source_id): index for index, source_id in enumerate(rows["source_id"])}
+    print(f"label  controls  {_STATISTICS_HEADER}  (percentiles)")
+    exit_code = 0
+    for candidate in candidates:
+        index = row_index.get(candidate.gaia_dr3_source_id)
+        if index is None:
+            print(f"{candidate.label:<5}  not in the Gaia query result", file=sys.stderr)
+            exit_code = 1
+            continue
+        target = star_properties(rows, index)
+        pool = archive.read_columns(
+            archive.cached_query(
+                control_pool_query(target, settings.gaia_schema), settings.data_dir
+            )
+        )
+        control_ids = select_control_sample(target, pool, arguments.size)
+        scores = _scores_by_source([target.source_id, *control_ids], settings)
+        candidate_score = scores.pop(target.source_id, None)
+        if candidate_score is None or not scores:
+            print(f"{candidate.label:<5}  no epoch photometry to compare", file=sys.stderr)
+            exit_code = 1
+            continue
+        ranks = score_percentiles(candidate_score, list(scores.values()))
+        print(
+            f"{candidate.label:<5}  {len(scores):>8}  {ranks['excess_variance']:>10.0f}  "
+            f"{ranks['dimming_asymmetry']:>9.0f}  {ranks['dip_fraction']:>8.0f}  "
+            f"{ranks['dip_color_slope']:>11.0f}  {ranks['periodicity_power']:>12.0f}"
+        )
+    return exit_code
+
+
+def _scores_by_source(source_ids: list[int], settings: Settings) -> dict[int, VariabilityScore]:
+    """Score every source with usable epoch photometry; too short light curves are skipped."""
+    paths = archive.cached_epoch_photometry(
+        source_ids, settings.gaia_data_release, settings.data_dir
+    )
+    scores: dict[int, VariabilityScore] = {}
+    for source_id, path in paths.items():
+        try:
+            light_curve = light_curve_from_epoch_rows(archive.read_columns(path))
+        except ValueError as error:
+            print(f"{source_id}  skipped: {error}", file=sys.stderr)
+            continue
+        scores[source_id] = score_light_curve(light_curve)
+    return scores
 
 
 if __name__ == "__main__":  # pragma: no cover

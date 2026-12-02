@@ -3,6 +3,8 @@
 import re
 from collections.abc import Iterable
 
+from dyson_swarm_search.control_sample import MatchTolerance, StarProperties
+
 _SCHEMA_PATTERN = re.compile(r"gaiadr\d")
 
 # AllWISE magnitudes come from the archive's copy of the AllWISE catalogue, linked to Gaia
@@ -77,4 +79,41 @@ def nearby_wise_detected_query(
         "  AND w.w3mpro IS NOT NULL\n"
         "  AND w.w4mpro IS NOT NULL\n"
         "ORDER BY g.parallax DESC"
+    )
+
+
+def control_pool_query(
+    target: StarProperties,
+    schema: str,
+    tolerance: MatchTolerance | None = None,
+    max_ruwe: float = 1.4,
+    top: int = 5_000,
+) -> str:
+    """Return a query for stars around a candidate's magnitude, colour, distance and position.
+
+    Quality cuts are those of ``nearby_wise_detected_query`` (Suazo et al. 2024, MNRAS 531,
+    695), so control stars pass the same selection as the candidates. Rows are drawn in
+    ``random_index`` order, an unbiased subset when the pool exceeds ``top``.
+    """
+    checked_schema = _checked_schema(schema)
+    limits = tolerance if tolerance is not None else MatchTolerance()
+    if max_ruwe <= 0 or top <= 0:
+        raise ValueError("max_ruwe and top must be positive")
+    nearest_pc = target.distance_pc * (1 - limits.distance_fraction)
+    farthest_pc = target.distance_pc * (1 + limits.distance_fraction)
+    return _select_with_wise(checked_schema, top) + (
+        "WHERE 1 = CONTAINS(POINT('ICRS', g.ra, g.dec),\n"
+        f"                 CIRCLE('ICRS', {target.ra_deg:.6f}, {target.dec_deg:.6f}, "
+        f"{limits.sky_radius_deg:.6f}))\n"
+        f"  AND g.phot_g_mean_mag BETWEEN {target.g_mag - limits.g_mag:.4f} "
+        f"AND {target.g_mag + limits.g_mag:.4f}\n"
+        f"  AND g.bp_rp BETWEEN {target.bp_rp - limits.bp_rp:.4f} "
+        f"AND {target.bp_rp + limits.bp_rp:.4f}\n"
+        f"  AND g.parallax BETWEEN {1000.0 / farthest_pc:.6f} AND {1000.0 / nearest_pc:.6f}\n"
+        "  AND g.parallax_over_error > 10\n"
+        f"  AND g.ruwe <= {max_ruwe:.3f}\n"
+        "  AND w.w3mpro IS NOT NULL\n"
+        "  AND w.w4mpro IS NOT NULL\n"
+        f"  AND g.source_id <> {target.source_id}\n"
+        "ORDER BY g.random_index"
     )
