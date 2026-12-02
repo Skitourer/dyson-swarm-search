@@ -1,0 +1,122 @@
+# Guide d'exécution de la notation
+
+Les candidats sont notés **une seule fois**, avec le code figé, et le résultat est publié
+quel qu'il soit ([pré-enregistrement](../technical/pre-registration.md), Aveugle). Cette page
+décrit la procédure de cette exécution. Suivre les étapes dans l'ordre, sans en sauter.
+
+!!! danger "Ne jamais récupérer une courbe de lumière de candidat avant l'étape 6"
+    `fetch-light-curves`, `score`, `control` et `robustness` téléchargent les courbes de
+    lumière DR4 des candidats. Jusqu'à l'étape 6, seuls `identifiers`, `query`,
+    `positive-controls` et `injection-recovery` peuvent tourner : ils touchent des lignes
+    de catalogue, des variables DR3 et des étoiles témoins, jamais une courbe de lumière de
+    candidat.
+
+## 1. Préparer
+
+```bash
+git fetch --tags
+git switch --detach dyson-swarm-search-v0.7.1   # code figé avec le pré-enregistrement v2
+uv sync --all-groups
+```
+
+Dans `.env` (ignoré par git) :
+
+```bash
+DSS_GAIA_SCHEMA=gaiadr4
+DSS_GAIA_USER=...            # votre compte de l'archive Gaia
+DSS_GAIA_PASSWORD=...
+DSS_DATA_DIR=data            # ou un disque de données
+DSS_MAX_EPOCH_DOWNLOADS=4000 # robustness tire trois échantillons témoins par candidat
+```
+
+Chaque commande ci-dessous se lance avec `uv run --env-file .env dyson-swarm-search …`.
+Conserver toutes les sorties console : `positive-controls` et `injection-recovery`
+affichent leurs résultats sans écrire de fichier. Dans Git Bash, ajouter
+`| tee -a data/logs/run.log` (créer `data/logs` d'abord) ; dans PowerShell,
+`| Tee-Object -Append -FilePath data/logs/run.log`.
+
+## 2. Identifiants
+
+```bash
+uv run --env-file .env dyson-swarm-search identifiers
+```
+
+Réussite : chaque candidat viable (A, F, H, I, J) est `unchanged` ou `renamed`. Un
+candidat `split`, `merged` ou `missing` est signalé et non noté (pré-enregistrement,
+Cibles) ; continuer avec les autres. Une erreur de requête est un problème de code :
+s'arrêter et corriger (étape 7).
+
+## 3. Lignes de catalogue
+
+```bash
+uv run --env-file .env dyson-swarm-search query
+```
+
+Réussite : `Saved N rows`, N étant le nombre de candidats notables de l'étape 2 ; le
+fichier en cache contient leurs magnitudes AllWISE, obtenues via la correspondance de DR3
+(ADR 0004). Un autre nombre est un problème de code : s'arrêter (étape 7).
+
+## 4. Témoins positifs (variables Gaia DR3)
+
+```bash
+uv run --env-file .env dyson-swarm-search positive-controls --per-class 100
+```
+
+Réussite : chaque ligne de prédiction indique `PASS` (ou `N/A` quand une classe n'a pas de
+photométrie par époque), et la ligne de l'étoile de Boyajian indique `PASS` ou `N/A`. Un
+`FAIL` arrête l'analyse jusqu'à une révision de la méthode dans une nouvelle version datée
+du pré-enregistrement.
+
+## 5. Injection et récupération (étoiles témoins seulement)
+
+Pour chaque candidat notable, par exemple A :
+
+```bash
+uv run --env-file .env dyson-swarm-search injection-recovery A
+```
+
+Cette commande télécharge et met en cache les courbes de lumière DR4 des 1 000 étoiles
+témoins du candidat, ce qui teste la chaîne de données DR4 sur des étoiles témoins
+seulement (Aveugle, point 2). Réussite : les deux critères pré-enregistrés affichent
+`PASS` (accord des graines à 0,05 près, efficacité qui ne baisse pas de plus de 0,05 quand
+la fraction de couverture augmente). Un `FAIL` arrête l'analyse.
+
+## 6. Notation (une seule fois)
+
+Seulement après la réussite des étapes 2 à 5, pour tous les candidats notables à la fois :
+
+```bash
+uv run --env-file .env dyson-swarm-search control
+uv run --env-file .env dyson-swarm-search robustness
+```
+
+`control` affiche, par candidat, les p-valeurs, l'intervalle de pente de couleur, le
+verdict et la ligne du **témoin négatif** ; `robustness` affiche les verdicts aux échelles
+de tolérance 0,5, 1 et 2. Les deux écrivent un CSV dans `data/results/` avec la version du
+code, le schéma Gaia et l'heure.
+
+- Un `FAIL` du témoin négatif signifie que le taux de faux positifs des étoiles témoins
+  dépasse la limite pré-enregistrée : le verdict de ce candidat n'est pas interprétable et
+  est publié comme tel.
+- L'exécution **n'est pas** répétée pour obtenir un autre résultat. Si elle plante avant
+  d'afficher un verdict, relancer la même commande : les données en cache sont réutilisées
+  et rien n'a été vu.
+
+## 7. Si quelque chose échoue avant l'étape 6
+
+- **Problème de code dans la chaîne de données DR4** (étapes 2, 3, 5) : le corriger, le
+  tester sur des étoiles témoins seulement, publier une nouvelle version et reprendre à
+  l'étape 1 avec ce tag. C'est l'adaptation prévue par le point 2 de la section Aveugle ;
+  noter la release dans le journal d'exécution.
+- **Critère de réussite non atteint** (étapes 4, 5) : s'arrêter. Changer une statistique,
+  un seuil ou un critère demande une nouvelle version datée du pré-enregistrement avant de
+  noter le moindre candidat.
+
+## 8. Archiver et publier
+
+Garder `data/results/*.csv`, `data/logs/run.log` et `data/queries/` (résultats ADQL en
+cache, avec leur requête dans les métadonnées du fichier). Les publier avec les résultats,
+en citant le tag de la release et la version 2 du pré-enregistrement
+([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). Un verdict
+d'assombrissement gris n'est annoncé que comme cible de suivi, jamais comme une détection
+(pré-enregistrement, Résultats).

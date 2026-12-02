@@ -44,6 +44,7 @@ plugins:
             Architecture: Architecture
             Operations: Exploitation
             Repository settings: Paramètres du dépôt
+            Scoring runbook: Guide d'exécution de la notation
             Contributing: Contribuer
             Decisions: Décisions
 
@@ -66,6 +67,7 @@ nav:
       - Literature review: technical/literature-review.md
       - Architecture: technical/architecture.md
   - Operations:
+      - Scoring runbook: operations/scoring-runbook.md
       - Repository settings: operations/repository-settings.md
   - Contributing: contributing.md
   - Decisions:
