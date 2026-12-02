@@ -101,5 +101,7 @@ and measures the fraction detected (research plan, step 3).
 - **Grid.** γ from 0.001 to 0.3 and *a* from 10⁻⁴ to 10. Many small elements give a steady
   dimming that variability cannot detect; rare large ones give deep dips.
 
-Scoring costs about 0.35 s per light curve, mostly the periodogram: a full grid on
-1,000 control stars takes a few hours.
+Scoring costs about 0.2 s per light curve, mostly the exact Lomb-Scargle periodogram
+(astropy's compiled direct sum). `--workers` (all CPUs by default) scores the curves in a
+process pool; the injections are drawn beforehand, so the grid does not depend on the
+number of workers. On 20 CPUs a full grid on 1,000 control stars takes about ten minutes.

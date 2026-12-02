@@ -133,8 +133,12 @@ def test_cli_prints_an_efficiency_grid(
     monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
     monkeypatch.setattr(cli, "detection_efficiency", quick_efficiency)
     monkeypatch.setattr(cli, "score_light_curve", quick_score)
-    assert cli.main(["injection-recovery", "D", "--alpha", "0.5", "--size", "14"]) == 0
+    command = ["injection-recovery", "D", "--alpha", "0.5", "--size", "14"]
+    assert cli.main([*command, "--workers", "1"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "14 control light curves of candidate D"
     assert len(lines) == 2 + 6
     assert len(lines[-1].split()) == 7
+    # Injections are drawn before scoring, so a process pool gives the same grid.
+    assert cli.main([*command, "--workers", "2"]) == 0
+    assert capsys.readouterr().out.splitlines() == lines

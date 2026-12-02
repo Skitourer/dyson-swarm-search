@@ -108,5 +108,8 @@ candidat et mesure la fraction détectée (plan de recherche, étape 3).
   assombrissement constant que la variabilité ne peut pas détecter ; de rares grands
   éléments donnent des creux profonds.
 
-La notation coûte environ 0,35 s par courbe de lumière, surtout le périodogramme : une
-grille complète sur 1 000 étoiles témoins prend quelques heures.
+La notation coûte environ 0,2 s par courbe de lumière, surtout le périodogramme de
+Lomb-Scargle exact (somme directe compilée d'astropy). `--workers` (tous les processeurs
+par défaut) note les courbes dans un groupe de processus ; les injections sont tirées
+avant, donc la grille ne dépend pas du nombre de processus. Sur 20 processeurs, une grille
+complète sur 1 000 étoiles témoins prend une dizaine de minutes.

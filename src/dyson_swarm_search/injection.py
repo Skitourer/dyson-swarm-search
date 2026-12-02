@@ -17,7 +17,7 @@ statistics is more swarm-like than all but a fraction ``alpha`` of uninjected st
 """
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -40,6 +40,8 @@ SECONDS_PER_DAY: Final = 86_400.0
 DEFAULT_ALPHA: Final = 0.01
 
 Scorer = Callable[[LightCurve], VariabilityScore]
+# Same signature as the built-in map, so a process pool's map can score in parallel.
+Mapper = Callable[[Scorer, Iterable[LightCurve]], Iterable[VariabilityScore]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,13 +144,15 @@ def detection_efficiency(
     alpha: float = DEFAULT_ALPHA,
     score: Scorer = score_light_curve,
     reference: Sequence[VariabilityScore] | None = None,
+    mapper: Mapper = map,
 ) -> float:
     """Return the fraction of light curves detected once the swarm is injected.
 
     Each injected curve is compared with the uninjected scores of the other curves, so a
     star is never its own reference. ``score`` can be replaced to skip costly statistics;
     ``reference``, the uninjected scores in the same order, saves recomputing them for
-    every swarm of a grid.
+    every swarm of a grid. ``mapper`` scores the curves, in parallel if it is a process
+    pool's map; the injections are drawn beforehand, so the result does not depend on it.
     """
     # The smallest empirical p-value is 1 / len(reference); below alpha / 5 references,
     # nothing could ever be detected and the efficiency would be meaningless.
@@ -156,12 +160,12 @@ def detection_efficiency(
     if len(light_curves) - 1 < minimum_curves:
         raise ValueError(f"alpha = {alpha} needs at least {minimum_curves + 1} light curves")
     if reference is None:
-        reference = [score(curve) for curve in light_curves]
+        reference = list(mapper(score, light_curves))
     elif len(reference) != len(light_curves):
         raise ValueError("reference must hold one score per light curve")
+    injected = [inject(curve, swarm, rng) for curve in light_curves]
     detected = 0
-    for index, curve in enumerate(light_curves):
-        injected_score = score(inject(curve, swarm, rng))
+    for index, injected_score in enumerate(mapper(score, injected)):
         others = [*reference[:index], *reference[index + 1 :]]
         detected += is_detected(injected_score, others, alpha)
     return detected / len(light_curves)

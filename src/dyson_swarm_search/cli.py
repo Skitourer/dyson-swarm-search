@@ -1,8 +1,12 @@
 """Command-line entry point: list candidates, query the archive, fetch and score light curves."""
 
 import argparse
+import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
+from functools import partial
 
 import numpy as np
 
@@ -31,6 +35,7 @@ from dyson_swarm_search.control_sample import (
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
 from dyson_swarm_search.injection import (
     DEFAULT_ALPHA,
+    Mapper,
     Swarm,
     crossing_time_day,
     detection_efficiency,
@@ -116,6 +121,12 @@ def _parser() -> argparse.ArgumentParser:
     injection.add_argument("--star-mass", type=_positive_float, default=0.3, help="M_sun")
     injection.add_argument("--orbit", type=_positive_float, default=0.1, help="au")
     injection.add_argument("--seed", type=int, default=20261202)
+    injection.add_argument(
+        "--workers",
+        type=_positive_int,
+        default=os.cpu_count() or 1,
+        help="processes scoring light curves in parallel (default: all CPUs)",
+    )
     injection.set_defaults(handler=_measure_detection_efficiency)
     return parser
 
@@ -255,21 +266,41 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
     control_ids = _control_ids(target, settings, arguments.size, MatchTolerance())
     light_curves = list(_light_curves_by_source(control_ids, settings).values())
     rng = np.random.default_rng(arguments.seed)
-    reference = [score_light_curve(curve) for curve in light_curves]
     print(f"{len(light_curves)} control light curves of candidate {candidate.label}")
-    print("covering  " + "  ".join(f"a={ratio:<8.0e}" for ratio in _ELEMENT_AREA_RATIOS))
-    for covering_fraction in _COVERING_FRACTIONS:
-        efficiencies = []
-        for ratio in _ELEMENT_AREA_RATIOS:
-            crossing = crossing_time_day(
-                arguments.star_radius, arguments.star_mass, arguments.orbit, ratio
-            )
-            swarm = Swarm(covering_fraction, ratio, crossing)
-            efficiencies.append(
-                detection_efficiency(light_curves, swarm, rng, arguments.alpha, reference=reference)
-            )
-        print(f"{covering_fraction:<8}  " + "  ".join(f"{e:>10.2f}" for e in efficiencies))
+    with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+        reference = list(mapper(score_light_curve, light_curves))
+        print("covering  " + "  ".join(f"a={ratio:<8.0e}" for ratio in _ELEMENT_AREA_RATIOS))
+        for covering_fraction in _COVERING_FRACTIONS:
+            efficiencies = []
+            for ratio in _ELEMENT_AREA_RATIOS:
+                crossing = crossing_time_day(
+                    arguments.star_radius, arguments.star_mass, arguments.orbit, ratio
+                )
+                swarm = Swarm(covering_fraction, ratio, crossing)
+                efficiencies.append(
+                    detection_efficiency(
+                        light_curves,
+                        swarm,
+                        rng,
+                        arguments.alpha,
+                        reference=reference,
+                        mapper=mapper,
+                    )
+                )
+            print(f"{covering_fraction:<8}  " + "  ".join(f"{e:>10.2f}" for e in efficiencies))
     return 0
+
+
+@contextmanager
+def _scoring_mapper(workers: int, task_count: int) -> Generator[Mapper]:
+    """Yield the built-in map for one worker, else the map of a process pool."""
+    if workers == 1:
+        yield map
+        return
+    # A few chunks per worker balance the load without paying one round trip per curve.
+    chunk_size = max(1, task_count // (4 * workers))
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        yield partial(pool.map, chunksize=chunk_size)
 
 
 def _scores_by_source(source_ids: list[int], settings: Settings) -> dict[int, VariabilityScore]:
