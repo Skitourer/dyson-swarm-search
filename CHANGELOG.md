@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.5.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.4.0...dyson-swarm-search-v0.5.0) (2026-12-02)
+
+
+### Features
+
+* add the robustness command, CSV results and archive retries ([#21](https://github.com/Skitourer/dyson-swarm-search/issues/21)) ([87f0b60](https://github.com/Skitourer/dyson-swarm-search/commit/87f0b60def2cef0b81164bcd491ec3545674a13b))
+* log in to the Gaia archive with an optional account ([#22](https://github.com/Skitourer/dyson-swarm-search/issues/22)) ([096cb8c](https://github.com/Skitourer/dyson-swarm-search/commit/096cb8cd5efa3358df5cb76faff41c90c528dedf))
+
+
+### Bug Fixes
+
+* report archive failures without a traceback ([#20](https://github.com/Skitourer/dyson-swarm-search/issues/20)) ([65379ad](https://github.com/Skitourer/dyson-swarm-search/commit/65379adbea6592130eaac3ef563674f663081a49))
+
+
+### Documentation
+
+* cite the Zenodo DOI of the pre-registered release ([#18](https://github.com/Skitourer/dyson-swarm-search/issues/18)) ([7c0bfdc](https://github.com/Skitourer/dyson-swarm-search/commit/7c0bfdcd51228f9b07293b870cc7a86627dc4cea))
+
 ## [0.4.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.3.0...dyson-swarm-search-v0.4.0) (2026-12-02)
 
 
