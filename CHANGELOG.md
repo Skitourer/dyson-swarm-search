@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.3.0...dyson-swarm-search-v0.4.0) (2026-12-02)
+
+
+### Features
+
+* apply the pre-registered decision rule and validation criteria ([#15](https://github.com/Skitourer/dyson-swarm-search/issues/15)) ([42c4c50](https://github.com/Skitourer/dyson-swarm-search/commit/42c4c50c08bc354c3eefc782c1515afe362c8f49))
+* check the pre-registered injection criteria on two seeds ([#17](https://github.com/Skitourer/dyson-swarm-search/issues/17)) ([c6f4520](https://github.com/Skitourer/dyson-swarm-search/commit/c6f4520d116abf2abaac31e1de30f654b6fcb422))
+
+
+### Documentation
+
+* freeze version 1 of the pre-registration ([#14](https://github.com/Skitourer/dyson-swarm-search/issues/14)) ([f3f3c70](https://github.com/Skitourer/dyson-swarm-search/commit/f3f3c708eb9247eed3c7c5e91be1705b3927837a))
+
 ## [0.3.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.2.0...dyson-swarm-search-v0.3.0) (2026-12-02)
 
 
