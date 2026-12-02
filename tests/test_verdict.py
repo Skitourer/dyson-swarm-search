@@ -15,6 +15,7 @@ from dyson_swarm_search.verdict import (
     false_positive_limit,
     false_positive_rate,
     is_grey,
+    is_robust,
     is_variable,
 )
 from tests.conftest import make_light_curve
@@ -98,3 +99,8 @@ def test_false_positive_rate_matches_one_test_per_star(rng: np.random.Generator)
 
 def test_false_positive_limit_adds_three_binomial_sigmas() -> None:
     assert false_positive_limit(1000, 0.01) == pytest.approx(0.01 + 3 * math.sqrt(0.0099 / 1000))
+
+
+def test_robust_verdicts_are_identical_at_every_scale() -> None:
+    assert is_robust([Verdict.QUIET] * 3)
+    assert not is_robust([Verdict.QUIET, Verdict.VARIABLE, Verdict.QUIET])

@@ -109,6 +109,15 @@ petits grains. Une seconde ligne donne le témoin négatif : la fraction d'étoi
 trouvées variables face aux autres, qui ne doit pas dépasser α plus trois écarts-types
 binomiaux.
 
+`robustness` refait la même comparaison avec toutes les tolérances divisées et doublées, et
+ne déclare un candidat robuste que si son verdict est identique aux trois échelles
+(pré-enregistrement). Les deux commandes enregistrent leurs résultats dans un fichier CSV
+horodaté de `data/results/`, avec la version du code, le schéma Gaia et l'heure sur chaque
+ligne.
+
+Quand l'archive est surchargée (HTTP 429 ou erreur de passerelle 5xx), les requêtes et
+téléchargements sont relancés après 30, 60, 120, 240 et 480 s avant d'abandonner.
+
 ## Injection et récupération
 
 `injection-recovery LABEL` injecte des essaims simulés dans les étoiles témoins d'un

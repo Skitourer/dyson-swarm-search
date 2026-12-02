@@ -48,14 +48,17 @@ from dyson_swarm_search.positive_controls import (
     ReferenceClass,
     class_medians,
 )
+from dyson_swarm_search.results import ControlResult, write_results
 from dyson_swarm_search.variability import LightCurve, VariabilityScore, score_light_curve
 from dyson_swarm_search.verdict import (
     DEFAULT_ALPHA,
+    ROBUSTNESS_TOLERANCE_SCALES,
     classify,
     color_slope_interval,
     false_positive_limit,
     false_positive_rate,
     is_grey,
+    is_robust,
 )
 
 _STATISTICS_HEADER = "excess_var  asymmetry  dip_frac  color_slope  period_power"
@@ -119,6 +122,17 @@ def _parser() -> argparse.ArgumentParser:
     )
     _add_workers_option(control)
     control.set_defaults(handler=_rank_against_controls)
+
+    robustness = commands.add_parser(
+        "robustness",
+        help="redo the control comparison with tolerances halved and doubled (sensitivity test)",
+    )
+    robustness.add_argument("labels", nargs="*", help="candidate labels (default: all viable)")
+    robustness.add_argument(
+        "--size", type=_positive_int, default=DEFAULT_CONTROL_SIZE, help="control stars"
+    )
+    _add_workers_option(robustness)
+    robustness.set_defaults(handler=_check_robustness)
 
     positive = commands.add_parser(
         "positive-controls", help="score known variables and check the expected class ordering"
@@ -232,56 +246,111 @@ def _score_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
 
 def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) -> int:
     candidates = _selected(arguments.labels)
-    ids = [candidate.gaia_dr3_source_id for candidate in candidates]
-    rows = archive.read_columns(
-        archive.cached_query(sources_with_wise_query(ids, settings.gaia_schema), settings.data_dir)
-    )
-    row_index = {int(source_id): index for index, source_id in enumerate(rows["source_id"])}
-    tolerance = MatchTolerance().scaled(arguments.tolerance_scale)
+    rows = _candidate_rows(candidates, settings)
     print(
         f"label  controls  {_STATISTICS_HEADER}  slope_95%_interval  verdict"
         "  (empirical p-values, swarm-like tail)"
     )
+    results: list[ControlResult] = []
+    for candidate in candidates:
+        result = _control_result(candidate, rows, arguments.tolerance_scale, arguments, settings)
+        if result is not None:
+            _print_result(result)
+            results.append(result)
+    _save(results, "control", settings)
+    return 0 if len(results) == len(candidates) else 1
+
+
+def _check_robustness(arguments: argparse.Namespace, settings: Settings) -> int:
+    candidates = _selected(arguments.labels)
+    rows = _candidate_rows(candidates, settings)
+    scales = "  ".join(f"x{scale:<11}" for scale in ROBUSTNESS_TOLERANCE_SCALES)
+    print(f"label  {scales}  robust")
+    results: list[ControlResult] = []
     exit_code = 0
     for candidate in candidates:
-        index = row_index.get(candidate.gaia_dr3_source_id)
-        if index is None:
-            print(f"{candidate.label:<5}  not in the Gaia query result", file=sys.stderr)
+        by_scale = [
+            _control_result(candidate, rows, scale, arguments, settings)
+            for scale in ROBUSTNESS_TOLERANCE_SCALES
+        ]
+        complete = [result for result in by_scale if result is not None]
+        results.extend(complete)
+        if len(complete) < len(by_scale):
             exit_code = 1
             continue
-        target = star_properties(rows, index)
-        control_ids = _control_ids(target, settings, arguments.size, tolerance)
-        light_curves = _light_curves_by_source([target.source_id, *control_ids], settings)
-        candidate_curve = light_curves.pop(target.source_id, None)
-        if candidate_curve is None or len(light_curves) < 2:
-            print(f"{candidate.label:<5}  no epoch photometry to compare", file=sys.stderr)
-            exit_code = 1
-            continue
-        with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
-            controls = list(mapper(score_light_curve, light_curves.values()))
-        _print_verdict(candidate.label, candidate_curve, controls)
+        verdicts = [result.verdict for result in complete]
+        robust = "yes" if is_robust(verdicts) else "NO"
+        print(f"{candidate.label:<5}  " + "  ".join(f"{v.value:<12}" for v in verdicts) + robust)
+    _save(results, "robustness", settings)
     return exit_code
 
 
-def _print_verdict(label: str, curve: LightCurve, controls: list[VariabilityScore]) -> None:
-    """Print p-values, colour-slope interval and verdict, then the negative control."""
+def _candidate_rows(candidates: Sequence[Candidate], settings: Settings) -> archive.Columns:
+    ids = [candidate.gaia_dr3_source_id for candidate in candidates]
+    return archive.read_columns(
+        archive.cached_query(sources_with_wise_query(ids, settings.gaia_schema), settings.data_dir)
+    )
+
+
+def _control_result(
+    candidate: Candidate,
+    rows: archive.Columns,
+    tolerance_scale: float,
+    arguments: argparse.Namespace,
+    settings: Settings,
+) -> ControlResult | None:
+    """Apply the decision rule to one candidate; report and return None when impossible."""
+    matches = np.flatnonzero(rows["source_id"] == candidate.gaia_dr3_source_id)
+    if len(matches) == 0:
+        print(f"{candidate.label:<5}  not in the Gaia query result", file=sys.stderr)
+        return None
+    target = star_properties(rows, int(matches[0]))
+    tolerance = MatchTolerance().scaled(tolerance_scale)
+    control_ids = _control_ids(target, settings, arguments.size, tolerance)
+    light_curves = _light_curves_by_source([target.source_id, *control_ids], settings)
+    curve = light_curves.pop(target.source_id, None)
+    if curve is None or len(light_curves) < 2:
+        print(f"{candidate.label:<5}  no epoch photometry to compare", file=sys.stderr)
+        return None
+    with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+        controls = list(mapper(score_light_curve, light_curves.values()))
     score = score_light_curve(curve)
-    p_values = swarm_like_p_values(score, controls)
-    low, high = color_slope_interval(curve.bp_flux, curve.rp_flux)
-    verdict = classify(score, controls, (low, high))
-    print(
-        f"{label:<5}  {len(controls):>8}  {p_values['excess_variance']:>10.4f}  "
-        f"{p_values['dimming_asymmetry']:>9.4f}  {p_values['dip_fraction']:>8.4f}  "
-        f"{p_values['dip_color_slope']:>11.4f}  {p_values['periodicity_power']:>12.4f}  "
-        f"[{low:5.2f}, {high:5.2f}]  {verdict.value}"
+    interval = color_slope_interval(curve.bp_flux, curve.rp_flux)
+    return ControlResult(
+        label=candidate.label,
+        source_id=target.source_id,
+        tolerance_scale=tolerance_scale,
+        control_count=len(controls),
+        p_values=swarm_like_p_values(score, controls),
+        color_slope_low=interval[0],
+        color_slope_high=interval[1],
+        verdict=classify(score, controls, interval),
+        false_positive_rate=false_positive_rate(controls),
+        false_positive_limit=false_positive_limit(len(controls)),
     )
-    rate = false_positive_rate(controls)
-    limit = false_positive_limit(len(controls))
-    outcome = "PASS" if rate <= limit else "FAIL"
+
+
+def _print_result(result: ControlResult) -> None:
+    """Print p-values, colour-slope interval and verdict, then the negative control."""
+    p = result.p_values
     print(
-        f"{'':5}  negative control: {rate:.4f} of controls variable at alpha = "
-        f"{DEFAULT_ALPHA} (limit {limit:.4f})  {outcome}"
+        f"{result.label:<5}  {result.control_count:>8}  {p['excess_variance']:>10.4f}  "
+        f"{p['dimming_asymmetry']:>9.4f}  {p['dip_fraction']:>8.4f}  "
+        f"{p['dip_color_slope']:>11.4f}  {p['periodicity_power']:>12.4f}  "
+        f"[{result.color_slope_low:5.2f}, {result.color_slope_high:5.2f}]  "
+        f"{result.verdict.value}"
     )
+    outcome = "PASS" if result.false_positive_rate <= result.false_positive_limit else "FAIL"
+    print(
+        f"{'':5}  negative control: {result.false_positive_rate:.4f} of controls variable at "
+        f"alpha = {DEFAULT_ALPHA} (limit {result.false_positive_limit:.4f})  {outcome}"
+    )
+
+
+def _save(results: list[ControlResult], command: str, settings: Settings) -> None:
+    if results:
+        path = write_results(results, settings.data_dir / "results", command, settings.gaia_schema)
+        print(f"Results saved to {path}")
 
 
 def _control_ids(

@@ -1,9 +1,12 @@
 """Access to the Gaia ESA archive, with an on-disk Parquet cache of query results."""
 
 import hashlib
+import re
+import sys
+import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Final, cast
 
 import numpy as np
 import pyarrow as pa
@@ -15,16 +18,44 @@ QueryRunner = Callable[[str], Table]
 EpochFetcher = Callable[[list[int], str], dict[int, Table]]
 Columns = dict[str, NDArray[Any]]
 
+# Polite waits before retrying an overloaded archive (HTTP 429 Too Many Requests or a 5xx
+# gateway error): doubling from 30 s, about 15 minutes in total.
+RETRY_DELAYS_SECONDS: Final = (30.0, 60.0, 120.0, 240.0, 480.0)
+_OVERLOAD_STATUS = re.compile(r"\b(429|502|503|504)\b")
+
 
 class DownloadLimitError(RuntimeError):
     """A request would download more light curves than allowed."""
+
+
+def with_retries[T](
+    call: Callable[[], T],
+    delays: Iterable[float] = RETRY_DELAYS_SECONDS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> T:
+    """Return call(), waiting and retrying while the archive reports an overload.
+
+    Other errors, and the last overload, propagate unchanged.
+    """
+    for delay in delays:
+        try:
+            return call()
+        except OSError as error:  # requests exceptions derive from OSError
+            if _OVERLOAD_STATUS.search(str(error)) is None:
+                raise
+            print(f"Gaia archive busy ({error}); retrying in {delay:.0f} s", file=sys.stderr)
+            sleep(delay)
+    return call()
 
 
 def run_gaia_query(adql: str) -> Table:
     """Run an asynchronous ADQL job on the Gaia archive and return its result table."""
     from astroquery.gaia import Gaia  # Deferred: importing astroquery is slow.
 
-    result = Gaia.launch_job_async(adql).get_results()
+    def run_job() -> Table | None:
+        return cast(Table | None, Gaia.launch_job_async(adql).get_results())
+
+    result = with_retries(run_job)
     if result is None:
         raise RuntimeError("The Gaia archive returned no result table")
     return result
@@ -45,12 +76,14 @@ def fetch_gaia_epoch_photometry(source_ids: list[int], data_release: str) -> dic
     """Download epoch photometry of the given sources through Gaia DataLink."""
     from astroquery.gaia import Gaia
 
-    products = Gaia.load_data(
-        ids=source_ids,
-        data_release=data_release,
-        retrieval_type="EPOCH_PHOTOMETRY",
-        data_structure="INDIVIDUAL",
-        format="votable",
+    products = with_retries(
+        lambda: Gaia.load_data(
+            ids=source_ids,
+            data_release=data_release,
+            retrieval_type="EPOCH_PHOTOMETRY",
+            data_structure="INDIVIDUAL",
+            format="votable",
+        )
     )
     tables: dict[int, Table] = {}
     for product_tables in products.values():

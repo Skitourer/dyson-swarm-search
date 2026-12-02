@@ -146,3 +146,13 @@ def false_positive_rate(scores: Sequence[VariabilityScore], alpha: float = DEFAU
 def false_positive_limit(star_count: int, alpha: float = DEFAULT_ALPHA) -> float:
     """Return the pass limit of the negative control: alpha plus three binomial sigmas."""
     return alpha + 3 * math.sqrt(alpha * (1 - alpha) / star_count)
+
+
+# Sensitivity test of the pre-registration: the control sample is redrawn with every
+# matching tolerance halved and doubled.
+ROBUSTNESS_TOLERANCE_SCALES: Final = (0.5, 1.0, 2.0)
+
+
+def is_robust(verdicts: Sequence[Verdict]) -> bool:
+    """Return True when the verdict is the same at every tolerance scale."""
+    return len(set(verdicts)) == 1

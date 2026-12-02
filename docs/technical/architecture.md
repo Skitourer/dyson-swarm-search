@@ -102,6 +102,14 @@ Grey dimming is what a swarm would show, but also dust of grains larger than abo
 the negative control: the fraction of control stars found variable against the others,
 which must not exceed α plus three binomial standard deviations.
 
+`robustness` runs the same comparison with every tolerance halved and doubled and reports
+a candidate as robust only if its verdict is identical at the three scales
+(pre-registration). Both commands save their results to a timestamped CSV file in
+`data/results/`, with the code version, Gaia schema and time on every row.
+
+When the archive is overloaded (HTTP 429 or a 5xx gateway error), queries and downloads
+are retried after 30, 60, 120, 240 and 480 s before giving up.
+
 ## Injection and recovery
 
 `injection-recovery LABEL` injects simulated swarms into the control stars of a candidate
