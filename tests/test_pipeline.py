@@ -108,10 +108,15 @@ def test_cli_ranks_candidates_against_control_sample(
     assert cli.main(command) == 0
     captured = capsys.readouterr()
     lines = captured.out.splitlines()
-    assert len(lines) == 3
+    assert len(lines) == 4
     assert lines[1].split()[:2] == ["D", "19"]
     assert lines[1].endswith("not_tested")  # fewer than 500 control stars
     assert "negative control" in lines[2]
+    saved = Path(lines[3].removeprefix("Results saved to "))
+    rows = saved.read_text(encoding="utf-8").splitlines()
+    assert saved.parent == tmp_path / "results"
+    assert rows[0].startswith("label,source_id,tolerance_scale,control_count,p_excess_variance")
+    assert rows[1].startswith("D,2660349163149053824,2.0,19,")
     assert len(queries) == 2
 
 
@@ -132,3 +137,29 @@ def test_cli_control_reports_missing_candidate(
         cli.main(["control", "--size", "0"])
     with pytest.raises(SystemExit):
         cli.main(["control", "--tolerance-scale", "nan"])
+
+
+def test_cli_robustness_compares_verdicts_across_tolerance_scales(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    from tests.test_injection import quick_score
+
+    def fake_run(adql: str) -> Table:
+        ids = [2660349163149053824] if "IN (" in adql else list(range(100, 112))
+        return star_rows(ids, rng)
+
+    def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        return {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+    monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
+    monkeypatch.setattr(cli, "score_light_curve", quick_score)
+    assert cli.main(["robustness", "D", "--size", "11", "--workers", "1"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1].split() == ["D", "not_tested", "not_tested", "not_tested", "yes"]
+    saved = Path(lines[2].removeprefix("Results saved to "))
+    assert len(saved.read_text(encoding="utf-8").splitlines()) == 1 + 3

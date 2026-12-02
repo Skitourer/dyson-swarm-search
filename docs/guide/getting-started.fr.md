@@ -29,6 +29,7 @@ uv run dyson-swarm-search query D I             # photométrie Gaia + AllWISE
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # statistiques de variabilité
 uv run dyson-swarm-search control D I           # p-valeurs face aux étoiles témoins
+uv run dyson-swarm-search robustness D I        # idem, tolérances divisées et doublées
 uv run dyson-swarm-search positive-controls     # variables connues, ordre attendu
 uv run dyson-swarm-search injection-recovery D  # efficacité de détection d'essaims simulés
 ```
