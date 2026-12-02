@@ -1,12 +1,14 @@
 # Pré-enregistrement
 
-!!! warning "Brouillon, non figé"
-    Ce document devient contraignant une fois tagué et archivé sur Zenodo (plan de
-    recherche, étape de validation 2). D'ici là il peut changer ; ensuite seule une nouvelle
-    version datée le peut, et l'analyse indique quelle version elle a suivie.
+!!! note "Version 1, figée le 2 décembre 2026"
+    Figée avec le code par la release 0.4.0 (tag `dyson-swarm-search-v0.4.0`) et archivée
+    sur Zenodo (plan de recherche, étape de validation 2), avant le téléchargement de toute
+    courbe de lumière DR4 d'un candidat et avant le lancement des témoins positifs. Seule
+    une nouvelle version datée peut la modifier, et l'analyse indique quelle version elle a
+    suivie.
 
-**Version** : brouillon du 2 décembre 2026 · **Code** : figé au tag qui fige ce document ·
-**Données** : photométrie par époque de Gaia DR4, AllWISE.
+**Version** : 1 · **Code** : release 0.4.0 · **Données** : photométrie par époque de Gaia
+DR4, AllWISE.
 
 ## Aveugle
 
@@ -107,7 +109,8 @@ Ils sont fixés avant de regarder les données correspondantes (plan de recherch
   fraction trouvée variable ne doit pas dépasser α plus trois écarts-types binomiaux.
 - **Injection et récupération** : en tout point de la grille, les efficacités de deux
   graines diffèrent d'au plus 0,05 et, à taille d'élément fixée, l'efficacité ne baisse pas
-  de plus de 0,05 quand la fraction de couverture augmente.
+  de plus de 0,05 quand la fraction de couverture augmente. `injection-recovery` vérifie
+  les deux sur les graines `--seed` et `--seed + 1`.
 
 Un critère non rempli arrête l'analyse jusqu'à la révision de la méthode, dans une nouvelle
 version datée de ce document.

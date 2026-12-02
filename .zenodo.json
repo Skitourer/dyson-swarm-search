@@ -1,0 +1,9 @@
+{
+  "title": "dyson-swarm-search: pre-registered search for partial Dyson swarms in Gaia DR4 epoch photometry",
+  "upload_type": "software",
+  "description": "Research code and pre-registration (docs/technical/pre-registration.md) of a search for partial Dyson swarms combining WISE infrared excess with dimming-only, aperiodic and grey variability in Gaia DR4 epoch photometry. Developed with the help of Claude.",
+  "creators": [{ "name": "Skitourer" }],
+  "license": "MIT",
+  "keywords": ["Dyson sphere", "technosignatures", "SETI", "Gaia DR4", "WISE", "pre-registration"],
+  "access_right": "open"
+}

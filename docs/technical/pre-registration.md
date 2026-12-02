@@ -1,12 +1,12 @@
 # Pre-registration
 
-!!! warning "Draft, not frozen"
-    This document becomes binding once it is tagged and archived on Zenodo (research plan,
-    validation step 2). Until then it may change; afterwards only a new dated version may,
-    and the analysis reports which version it followed.
+!!! note "Version 1, frozen on 2 December 2026"
+    Frozen with the code by release 0.4.0 (tag `dyson-swarm-search-v0.4.0`) and archived on
+    Zenodo (research plan, validation step 2), before any DR4 light curve of a candidate was
+    fetched and before the positive controls were run. Only a new dated version may change
+    it, and the analysis reports which version it followed.
 
-**Version**: draft of 2 December 2026 · **Code**: frozen at the tag that freezes this
-document · **Data**: Gaia DR4 epoch photometry, AllWISE.
+**Version**: 1 · **Code**: release 0.4.0 · **Data**: Gaia DR4 epoch photometry, AllWISE.
 
 ## Blinding
 
@@ -99,7 +99,8 @@ These are fixed before the corresponding data are looked at (research plan).
   fraction found variable must not exceed α plus three binomial standard deviations.
 - **Injection and recovery**: at every grid point, the efficiencies from two seeds differ
   by at most 0.05, and at fixed element size the efficiency does not fall by more than
-  0.05 when the covering fraction increases.
+  0.05 when the covering fraction increases. `injection-recovery` checks both on the
+  seeds `--seed` and `--seed + 1`.
 
 A failed criterion stops the analysis until the method is revised, in a new dated version
 of this document.
