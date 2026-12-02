@@ -2,9 +2,9 @@
 
 !!! note "Version 2, figée le 2 décembre 2026"
     Figée avec le code par la release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) et archivée
-    sur Zenodo, avant le téléchargement de toute courbe de lumière DR4 d'un candidat. La
-    version 1 a été figée avec la release 0.4.0 le même jour ; les changements sont listés à
-    la fin. Seule une nouvelle version datée peut modifier ce document, et l'analyse indique
+    sur Zenodo ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), avant
+    le téléchargement de toute courbe de lumière DR4 d'un candidat. La version 1 a été
+    figée avec la release 0.4.0 le même jour ; les changements sont listés à la fin. Seule une nouvelle version datée peut modifier ce document, et l'analyse indique
     quelle version elle a suivie.
 
 **Version** : 2 · **Code** : release 0.7.1 · **Données** : photométrie par époque de Gaia
