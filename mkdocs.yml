@@ -39,6 +39,7 @@ plugins:
             Getting started: Prise en main
             Technical: Technique
             Research plan: Plan de recherche
+            Pre-registration: Pré-enregistrement
             Architecture: Architecture
             Operations: Exploitation
             Repository settings: Paramètres du dépôt
@@ -60,6 +61,7 @@ nav:
       - Getting started: guide/getting-started.md
   - Technical:
       - Research plan: technical/research-plan.md
+      - Pre-registration: technical/pre-registration.md
       - Architecture: technical/architecture.md
   - Operations:
       - Repository settings: operations/repository-settings.md
