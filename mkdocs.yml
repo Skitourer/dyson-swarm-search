@@ -40,6 +40,7 @@ plugins:
             Technical: Technique
             Research plan: Plan de recherche
             Pre-registration: Pré-enregistrement
+            Literature review: Revue de littérature
             Architecture: Architecture
             Operations: Exploitation
             Repository settings: Paramètres du dépôt
@@ -62,6 +63,7 @@ nav:
   - Technical:
       - Research plan: technical/research-plan.md
       - Pre-registration: technical/pre-registration.md
+      - Literature review: technical/literature-review.md
       - Architecture: technical/architecture.md
   - Operations:
       - Repository settings: operations/repository-settings.md
