@@ -38,6 +38,13 @@ def test_matches_wiscombe_small_particle_formulas(x: float, m: complex) -> None:
     assert mie.extinction_efficiency(x, m) == pytest.approx(expected, rel=1e-6)
 
 
+def test_reproduces_the_bohren_huffman_example() -> None:
+    # CALLBH example (Bohren & Huffman 1983, p. 479, lines 18-26): radius 0.525 um,
+    # wavelength 0.6328 um, m = 1.55; printed QEXT = .310543E+01 (p. 482).
+    x = 2 * math.pi * 0.525 / 0.6328
+    assert mie.extinction_efficiency(x, 1.55 + 0j) == pytest.approx(3.10543, abs=5e-6)
+
+
 def test_small_grains_follow_the_rayleigh_limit() -> None:
     # Q_abs = 4x Im((m^2-1)/(m^2+2)) and Q_sca = 8/3 x^4 |(m^2-1)/(m^2+2)|^2 (Bohren &
     # Huffman 1983, eqs. 5.11 and 5.12, p. 136).
