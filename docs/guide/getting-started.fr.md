@@ -19,7 +19,7 @@ chaque commande : `uv run --env-file .env dyson-swarm-search …`.
 | Variable | Défaut | Signification |
 |---|---|---|
 | `DSS_DATA_DIR` | `data` | Dossier de cache des résultats de requêtes et des courbes de lumière |
-| `DSS_GAIA_SCHEMA` | `gaiadr3` | Schéma de l'archive Gaia ; passer à `gaiadr4` dès que DR4 est public |
+| `DSS_GAIA_SCHEMA` | `gaiadr3` | Schéma de l'archive Gaia, `gaiadr3` ou `gaiadr4` ; avec `gaiadr4`, chaque candidat est d'abord rattaché à sa source DR4 |
 | `DSS_MAX_EPOCH_DOWNLOADS` | `2000` | Nombre maximal de courbes de lumière qu'une commande peut télécharger ; au-delà, elle refuse de démarrer |
 | `DSS_GAIA_USER`, `DSS_GAIA_PASSWORD` | vide | [Compte de l'archive Gaia](https://www.cosmos.esa.int/web/gaia-users/register) facultatif ; définir les deux ou aucun |
 
@@ -31,6 +31,7 @@ passent dans votre propre file. Garder le mot de passe dans `.env`, ignoré par 
 
 ```bash
 uv run dyson-swarm-search candidates            # candidats publiés A à J
+uv run dyson-swarm-search identifiers D I       # identifiants DR3 vers DR4 (gaiadr4)
 uv run dyson-swarm-search query D I             # photométrie Gaia + AllWISE
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # statistiques de variabilité
@@ -49,6 +50,12 @@ téléchargements sont mis en cache : une seconde exécution lit les fichiers Pa
     Dans DR3, la photométrie par époque n'existe que pour les sources classées variables :
     la plupart des candidats n'en ont donc pas. C'est normal : DR4 la publie pour toutes
     les sources.
+
+!!! note "Gaia DR4"
+    Avec `DSS_GAIA_SCHEMA=gaiadr4`, un candidat dont la source DR3 est fusionnée,
+    scindée ou absente dans DR4 est signalé et n'est pas noté ; `identifiers` donne le
+    statut de chacun. `positive-controls` utilise toujours les variables de Gaia DR3
+    prévues par le pré-enregistrement.
 
 ## Stockage
 

@@ -21,6 +21,15 @@ _SCHEMA_PATTERN = re.compile(r"gaiadr\d")
 # AllWISE magnitudes come from the archive's copy of the AllWISE catalogue, linked to Gaia
 # through the best-neighbour cross-match of the same release (Marrese et al. 2019, A&A 621, A144).
 _ALLWISE_TABLE = "gaiadr1.allwise_original_valid"
+# Gaia DR4 publishes no AllWISE cross-match: its sources reach the DR3 one through the
+# DR3 neighbourhood table, keeping only probable matches (ADR 0004).
+_SCHEMAS_LINKED_THROUGH_DR3 = frozenset({"gaiadr4"})
+_DR3_ALLWISE_MATCH = "gaiadr3.allwise_best_neighbour"
+# Gaia DR4 drops phot_bp_rp_excess_factor; it is recomputed from its definition
+# C = (I_BP + I_RP) / I_G (Riello et al. 2021, A&A 649, A3, section 6).
+_EXCESS_FACTOR_FROM_FLUXES = (
+    "(g.phot_bp_mean_flux + g.phot_rp_mean_flux) / g.phot_g_mean_flux AS phot_bp_rp_excess_factor"
+)
 
 _GAIA_COLUMNS = (
     "g.source_id",
@@ -54,23 +63,67 @@ def _checked_schema(schema: str) -> str:
 
 def _select_with_wise(schema: str, top: int | None = None) -> str:
     limit = f"TOP {top} " if top is not None else ""
-    columns = ",\n       ".join(_GAIA_COLUMNS + _WISE_COLUMNS)
+    if schema not in _SCHEMAS_LINKED_THROUGH_DR3:
+        columns = ",\n       ".join(_GAIA_COLUMNS + _WISE_COLUMNS)
+        return (
+            f"SELECT {limit}{columns}\n"
+            f"FROM {schema}.gaia_source AS g\n"
+            f"LEFT JOIN {schema}.allwise_best_neighbour AS x ON x.source_id = g.source_id\n"
+            f"LEFT JOIN {_ALLWISE_TABLE} AS w ON w.allwise_oid = x.allwise_oid\n"
+        )
+    gaia_columns = tuple(
+        _EXCESS_FACTOR_FROM_FLUXES if name == "g.phot_bp_rp_excess_factor" else name
+        for name in _GAIA_COLUMNS
+    )
+    columns = ",\n       ".join(gaia_columns + _WISE_COLUMNS)
     return (
         f"SELECT {limit}{columns}\n"
         f"FROM {schema}.gaia_source AS g\n"
-        f"LEFT JOIN {schema}.allwise_best_neighbour AS x ON x.source_id = g.source_id\n"
+        f"LEFT JOIN {schema}.dr3_neighbourhood AS n\n"
+        "  ON n.source_id = g.source_id AND n.probable_match = 'true'\n"
+        f"LEFT JOIN {_DR3_ALLWISE_MATCH} AS x ON x.source_id = n.dr3_source_id\n"
         f"LEFT JOIN {_ALLWISE_TABLE} AS w ON w.allwise_oid = x.allwise_oid\n"
     )
+
+
+def dr3_neighbourhood_query(dr3_source_ids: Iterable[int]) -> str:
+    """Return a query for the DR4 neighbours of DR3 sources and their other DR3 neighbours.
+
+    The second level lets ``identifiers.match_identifiers`` see a DR4 source that merged
+    a candidate with another DR3 source.
+    """
+    id_list = _id_list(dr3_source_ids)
+    columns = ", ".join(
+        f"n.{name}"
+        for name in (
+            "source_id",
+            "dr3_source_id",
+            "probable_match",
+            "angular_distance",
+            "magnitude_difference",
+        )
+    )
+    return (
+        f"SELECT {columns}\n"  # noqa: S608 - ids are validated ints
+        "FROM gaiadr4.dr3_neighbourhood AS n\n"
+        "WHERE n.source_id IN (\n"
+        "  SELECT m.source_id FROM gaiadr4.dr3_neighbourhood AS m\n"
+        f"  WHERE m.dr3_source_id IN ({id_list}))\n"
+        "ORDER BY n.source_id, n.dr3_source_id"
+    )
+
+
+def _id_list(source_ids: Iterable[int]) -> str:
+    ids = [int(source_id) for source_id in source_ids]
+    if not ids or any(source_id <= 0 for source_id in ids):
+        raise ValueError("source_ids must be a non-empty list of positive integers")
+    return ", ".join(str(source_id) for source_id in ids)
 
 
 def sources_with_wise_query(source_ids: Iterable[int], schema: str) -> str:
     """Return a query for Gaia astrometry, photometry and AllWISE magnitudes of given sources."""
     checked_schema = _checked_schema(schema)
-    ids = [int(source_id) for source_id in source_ids]
-    if not ids or any(source_id <= 0 for source_id in ids):
-        raise ValueError("source_ids must be a non-empty list of positive integers")
-    id_list = ", ".join(str(source_id) for source_id in ids)
-    return _select_with_wise(checked_schema) + f"WHERE g.source_id IN ({id_list})"
+    return _select_with_wise(checked_schema) + f"WHERE g.source_id IN ({_id_list(source_ids)})"
 
 
 def nearby_wise_detected_query(

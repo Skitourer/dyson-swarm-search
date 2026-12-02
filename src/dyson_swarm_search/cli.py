@@ -1,6 +1,7 @@
 """Command-line entry point: list candidates, query the archive, fetch and score light curves."""
 
 import argparse
+import dataclasses
 import os
 import sys
 from collections.abc import Generator, Sequence
@@ -14,6 +15,7 @@ from dyson_swarm_search import archive
 from dyson_swarm_search.adql import (
     boyajian_star_query,
     control_pool_query,
+    dr3_neighbourhood_query,
     reference_variables_query,
     sources_with_wise_query,
 )
@@ -28,11 +30,13 @@ from dyson_swarm_search.control_sample import (
     DEFAULT_CONTROL_SIZE,
     MatchTolerance,
     StarProperties,
+    drop_repeated_sources,
     select_control_sample,
     star_properties,
     swarm_like_p_values,
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
+from dyson_swarm_search.identifiers import IdentifierMatch, match_identifiers
 from dyson_swarm_search.injection import (
     EFFICIENCY_TOLERANCE,
     EXCLUSION_EFFICIENCY,
@@ -98,6 +102,7 @@ def _parser() -> argparse.ArgumentParser:
     listing.set_defaults(handler=_list_candidates)
 
     for name, handler, help_text in (
+        ("identifiers", _check_identifiers, "check that candidates keep one Gaia DR4 source"),
         ("query", _query_candidates, "fetch Gaia and AllWISE photometry of candidates"),
         ("fetch-light-curves", _fetch_light_curves, "download Gaia epoch photometry"),
         ("score", _score_candidates, "compute variability statistics of downloaded light curves"),
@@ -200,8 +205,54 @@ def _list_candidates(arguments: argparse.Namespace, _settings: Settings) -> int:
     return 0
 
 
+def _check_identifiers(arguments: argparse.Namespace, settings: Settings) -> int:
+    candidates = _selected(arguments.labels)
+    matches = _dr4_identifiers(candidates, settings)
+    print("label  dr3_source_id        dr4_source_id        status")
+    for candidate in candidates:
+        match = matches[candidate.gaia_dr3_source_id]
+        dr4 = "" if match.dr4_source_id is None else str(match.dr4_source_id)
+        print(
+            f"{candidate.label:<5}  {candidate.gaia_dr3_source_id:<19}  {dr4:<19}  "
+            f"{match.status.value}"
+        )
+    return 0 if all(match.scorable for match in matches.values()) else 1
+
+
+def _dr4_identifiers(
+    candidates: Sequence[Candidate], settings: Settings
+) -> dict[int, IdentifierMatch]:
+    dr3_ids = [candidate.gaia_dr3_source_id for candidate in candidates]
+    path = archive.cached_query(dr3_neighbourhood_query(dr3_ids), settings.data_dir)
+    return match_identifiers(dr3_ids, archive.read_columns(path))
+
+
+def _source_ids(candidates: Sequence[Candidate], settings: Settings) -> dict[Candidate, int]:
+    """Return each candidate's source id in the configured release; unscorable ones are left out.
+
+    Candidates are identified by their DR3 source; in DR4 a merged, split or missing source
+    is reported and not scored (pre-registration, Targets).
+    """
+    if settings.gaia_schema != "gaiadr4":
+        return {candidate: candidate.gaia_dr3_source_id for candidate in candidates}
+    matches = _dr4_identifiers(candidates, settings)
+    ids: dict[Candidate, int] = {}
+    for candidate in candidates:
+        match = matches[candidate.gaia_dr3_source_id]
+        if match.dr4_source_id is None:
+            print(
+                f"{candidate.label:<5}  not scored: DR4 source {match.status.value}",
+                file=sys.stderr,
+            )
+        else:
+            ids[candidate] = match.dr4_source_id
+    return ids
+
+
 def _query_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
-    ids = [candidate.gaia_dr3_source_id for candidate in _selected(arguments.labels)]
+    ids = list(_source_ids(_selected(arguments.labels), settings).values())
+    if not ids:
+        return 1
     query = sources_with_wise_query(ids, settings.gaia_schema)
     path = archive.cached_query(query, settings.data_dir)
     rows = len(next(iter(archive.read_columns(path).values()), []))
@@ -212,7 +263,7 @@ def _query_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
 def _fetch_light_curves(arguments: argparse.Namespace, settings: Settings) -> int:
     candidates = _selected(arguments.labels)
     paths = archive.cached_epoch_photometry(
-        [candidate.gaia_dr3_source_id for candidate in candidates],
+        list(_source_ids(candidates, settings).values()),
         settings.gaia_data_release,
         settings.data_dir,
         max_downloads=settings.max_epoch_downloads,
@@ -222,16 +273,16 @@ def _fetch_light_curves(arguments: argparse.Namespace, settings: Settings) -> in
 
 
 def _score_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
-    candidates = _selected(arguments.labels)
+    source_ids = _source_ids(_selected(arguments.labels), settings)
     paths = archive.cached_epoch_photometry(
-        [candidate.gaia_dr3_source_id for candidate in candidates],
+        list(source_ids.values()),
         settings.gaia_data_release,
         settings.data_dir,
         max_downloads=settings.max_epoch_downloads,
     )
     print(f"label  epochs  {_STATISTICS_HEADER}")
-    for candidate in candidates:
-        path = paths.get(candidate.gaia_dr3_source_id)
+    for candidate, source_id in source_ids.items():
+        path = paths.get(source_id)
         if path is None:
             print(f"{candidate.label:<5}  no epoch photometry", file=sys.stderr)
             continue
@@ -248,14 +299,17 @@ def _score_candidates(arguments: argparse.Namespace, settings: Settings) -> int:
 
 def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) -> int:
     candidates = _selected(arguments.labels)
-    rows = _candidate_rows(candidates, settings)
+    source_ids = _source_ids(candidates, settings)
+    rows = _candidate_rows(source_ids, settings)
     print(
         f"label  controls  {_STATISTICS_HEADER}  slope_95%_interval  verdict"
         "  (empirical p-values, swarm-like tail)"
     )
     results: list[ControlResult] = []
-    for candidate in candidates:
-        result = _control_result(candidate, rows, arguments.tolerance_scale, arguments, settings)
+    for candidate, source_id in source_ids.items():
+        result = _control_result(
+            candidate, source_id, rows, arguments.tolerance_scale, arguments, settings
+        )
         if result is not None:
             _print_result(result)
             results.append(result)
@@ -265,14 +319,15 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
 
 def _check_robustness(arguments: argparse.Namespace, settings: Settings) -> int:
     candidates = _selected(arguments.labels)
-    rows = _candidate_rows(candidates, settings)
+    source_ids = _source_ids(candidates, settings)
+    rows = _candidate_rows(source_ids, settings)
+    exit_code = 0 if len(source_ids) == len(candidates) else 1
     scales = "  ".join(f"x{scale:<11}" for scale in ROBUSTNESS_TOLERANCE_SCALES)
     print(f"label  {scales}  robust")
     results: list[ControlResult] = []
-    exit_code = 0
-    for candidate in candidates:
+    for candidate, source_id in source_ids.items():
         by_scale = [
-            _control_result(candidate, rows, scale, arguments, settings)
+            _control_result(candidate, source_id, rows, scale, arguments, settings)
             for scale in ROBUSTNESS_TOLERANCE_SCALES
         ]
         complete = [result for result in by_scale if result is not None]
@@ -287,22 +342,30 @@ def _check_robustness(arguments: argparse.Namespace, settings: Settings) -> int:
     return exit_code
 
 
-def _candidate_rows(candidates: Sequence[Candidate], settings: Settings) -> archive.Columns:
-    ids = [candidate.gaia_dr3_source_id for candidate in candidates]
-    return archive.read_columns(
-        archive.cached_query(sources_with_wise_query(ids, settings.gaia_schema), settings.data_dir)
+def _candidate_rows(source_ids: dict[Candidate, int], settings: Settings) -> archive.Columns:
+    if not source_ids:
+        return {"source_id": np.array([], dtype=np.int64)}
+    query = sources_with_wise_query(list(source_ids.values()), settings.gaia_schema)
+    return _wise_rows(query, settings)
+
+
+def _wise_rows(query: str, settings: Settings) -> archive.Columns:
+    """Run a Gaia + AllWISE query, dropping sources with an ambiguous AllWISE match."""
+    return drop_repeated_sources(
+        archive.read_columns(archive.cached_query(query, settings.data_dir))
     )
 
 
 def _control_result(
     candidate: Candidate,
+    source_id: int,
     rows: archive.Columns,
     tolerance_scale: float,
     arguments: argparse.Namespace,
     settings: Settings,
 ) -> ControlResult | None:
     """Apply the decision rule to one candidate; report and return None when impossible."""
-    matches = np.flatnonzero(rows["source_id"] == candidate.gaia_dr3_source_id)
+    matches = np.flatnonzero(rows["source_id"] == source_id)
     if len(matches) == 0:
         print(f"{candidate.label:<5}  not in the Gaia query result", file=sys.stderr)
         return None
@@ -358,22 +421,14 @@ def _save(results: list[ControlResult], command: str, settings: Settings) -> Non
 def _control_ids(
     target: StarProperties, settings: Settings, size: int, tolerance: MatchTolerance
 ) -> list[int]:
-    pool = archive.read_columns(
-        archive.cached_query(
-            control_pool_query(target, settings.gaia_schema, tolerance), settings.data_dir
-        )
-    )
+    pool = _wise_rows(control_pool_query(target, settings.gaia_schema, tolerance), settings)
     return select_control_sample(target, pool, size, tolerance)
 
 
 def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Settings) -> int:
     candidate = candidate_by_label(arguments.label)
-    rows = archive.read_columns(
-        archive.cached_query(
-            sources_with_wise_query([candidate.gaia_dr3_source_id], settings.gaia_schema),
-            settings.data_dir,
-        )
-    )
+    source_ids = _source_ids([candidate], settings)
+    rows = _candidate_rows(source_ids, settings)
     if len(rows["source_id"]) == 0:
         print(f"{candidate.label}  not in the Gaia query result", file=sys.stderr)
         return 1
@@ -466,6 +521,9 @@ def _light_curves_by_source(source_ids: list[int], settings: Settings) -> dict[i
 
 
 def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) -> int:
+    # The pre-registered positive controls are Gaia DR3 variables, whatever the release
+    # configured for the candidates.
+    settings = dataclasses.replace(settings, gaia_schema="gaiadr3")
     ids_by_class: dict[ReferenceClass, list[int]] = {}
     for reference_class in ReferenceClass:
         query = (
