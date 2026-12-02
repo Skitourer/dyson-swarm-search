@@ -30,6 +30,7 @@ uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # statistiques de variabilité
 uv run dyson-swarm-search control D I           # p-valeurs face aux étoiles témoins
 uv run dyson-swarm-search positive-controls     # variables connues, ordre attendu
+uv run dyson-swarm-search injection-recovery D  # efficacité de détection d'essaims simulés
 ```
 
 Sans étiquettes, `query`, `fetch-light-curves`, `score` et `control` utilisent les candidats dont

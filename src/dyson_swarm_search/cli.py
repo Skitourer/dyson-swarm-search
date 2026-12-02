@@ -4,6 +4,8 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+import numpy as np
+
 from dyson_swarm_search import archive
 from dyson_swarm_search.adql import (
     boyajian_star_query,
@@ -21,19 +23,30 @@ from dyson_swarm_search.config import Settings, load_settings
 from dyson_swarm_search.control_sample import (
     DEFAULT_CONTROL_SIZE,
     MatchTolerance,
+    StarProperties,
     select_control_sample,
     star_properties,
     swarm_like_p_values,
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
+from dyson_swarm_search.injection import (
+    DEFAULT_ALPHA,
+    Swarm,
+    crossing_time_day,
+    detection_efficiency,
+)
 from dyson_swarm_search.positive_controls import (
     PREDICTIONS,
     ReferenceClass,
     class_medians,
 )
-from dyson_swarm_search.variability import VariabilityScore, score_light_curve
+from dyson_swarm_search.variability import LightCurve, VariabilityScore, score_light_curve
 
 _STATISTICS_HEADER = "excess_var  asymmetry  dip_frac  color_slope  period_power"
+# Injection grid: covering fractions spanning, with margin, those fitted to the candidates
+# (Suazo et al. 2024, MNRAS 531, 695) and element sizes from tiny to larger than the star.
+_COVERING_FRACTIONS = (0.001, 0.003, 0.01, 0.03, 0.1, 0.3)
+_ELEMENT_AREA_RATIOS = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -91,6 +104,19 @@ def _parser() -> argparse.ArgumentParser:
         "--per-class", type=_positive_int, default=100, help="variables fetched per class"
     )
     positive.set_defaults(handler=_check_positive_controls)
+
+    injection = commands.add_parser(
+        "injection-recovery",
+        help="detection efficiency of simulated swarms injected into a candidate's control stars",
+    )
+    injection.add_argument("label", help="candidate whose control stars receive the injections")
+    injection.add_argument("--size", type=_positive_int, default=DEFAULT_CONTROL_SIZE)
+    injection.add_argument("--alpha", type=_positive_float, default=DEFAULT_ALPHA)
+    injection.add_argument("--star-radius", type=_positive_float, default=0.3, help="R_sun")
+    injection.add_argument("--star-mass", type=_positive_float, default=0.3, help="M_sun")
+    injection.add_argument("--orbit", type=_positive_float, default=0.1, help="au")
+    injection.add_argument("--seed", type=int, default=20261202)
+    injection.set_defaults(handler=_measure_detection_efficiency)
     return parser
 
 
@@ -187,12 +213,7 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
             exit_code = 1
             continue
         target = star_properties(rows, index)
-        pool = archive.read_columns(
-            archive.cached_query(
-                control_pool_query(target, settings.gaia_schema, tolerance), settings.data_dir
-            )
-        )
-        control_ids = select_control_sample(target, pool, arguments.size, tolerance)
+        control_ids = _control_ids(target, settings, arguments.size, tolerance)
         scores = _scores_by_source([target.source_id, *control_ids], settings)
         candidate_score = scores.pop(target.source_id, None)
         if candidate_score is None or not scores:
@@ -208,23 +229,72 @@ def _rank_against_controls(arguments: argparse.Namespace, settings: Settings) ->
     return exit_code
 
 
+def _control_ids(
+    target: StarProperties, settings: Settings, size: int, tolerance: MatchTolerance
+) -> list[int]:
+    pool = archive.read_columns(
+        archive.cached_query(
+            control_pool_query(target, settings.gaia_schema, tolerance), settings.data_dir
+        )
+    )
+    return select_control_sample(target, pool, size, tolerance)
+
+
+def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Settings) -> int:
+    candidate = candidate_by_label(arguments.label)
+    rows = archive.read_columns(
+        archive.cached_query(
+            sources_with_wise_query([candidate.gaia_dr3_source_id], settings.gaia_schema),
+            settings.data_dir,
+        )
+    )
+    if len(rows["source_id"]) == 0:
+        print(f"{candidate.label}  not in the Gaia query result", file=sys.stderr)
+        return 1
+    target = star_properties(rows, 0)
+    control_ids = _control_ids(target, settings, arguments.size, MatchTolerance())
+    light_curves = list(_light_curves_by_source(control_ids, settings).values())
+    rng = np.random.default_rng(arguments.seed)
+    reference = [score_light_curve(curve) for curve in light_curves]
+    print(f"{len(light_curves)} control light curves of candidate {candidate.label}")
+    print("covering  " + "  ".join(f"a={ratio:<8.0e}" for ratio in _ELEMENT_AREA_RATIOS))
+    for covering_fraction in _COVERING_FRACTIONS:
+        efficiencies = []
+        for ratio in _ELEMENT_AREA_RATIOS:
+            crossing = crossing_time_day(
+                arguments.star_radius, arguments.star_mass, arguments.orbit, ratio
+            )
+            swarm = Swarm(covering_fraction, ratio, crossing)
+            efficiencies.append(
+                detection_efficiency(light_curves, swarm, rng, arguments.alpha, reference=reference)
+            )
+        print(f"{covering_fraction:<8}  " + "  ".join(f"{e:>10.2f}" for e in efficiencies))
+    return 0
+
+
 def _scores_by_source(source_ids: list[int], settings: Settings) -> dict[int, VariabilityScore]:
-    """Score every source with usable epoch photometry; too short light curves are skipped."""
+    """Score every source with usable epoch photometry."""
+    return {
+        source_id: score_light_curve(light_curve)
+        for source_id, light_curve in _light_curves_by_source(source_ids, settings).items()
+    }
+
+
+def _light_curves_by_source(source_ids: list[int], settings: Settings) -> dict[int, LightCurve]:
+    """Load every source with usable epoch photometry; too short light curves are skipped."""
     paths = archive.cached_epoch_photometry(
         source_ids,
         settings.gaia_data_release,
         settings.data_dir,
         max_downloads=settings.max_epoch_downloads,
     )
-    scores: dict[int, VariabilityScore] = {}
+    light_curves: dict[int, LightCurve] = {}
     for source_id, path in paths.items():
         try:
-            light_curve = light_curve_from_epoch_rows(archive.read_columns(path))
+            light_curves[source_id] = light_curve_from_epoch_rows(archive.read_columns(path))
         except ValueError as error:
             print(f"{source_id}  skipped: {error}", file=sys.stderr)
-            continue
-        scores[source_id] = score_light_curve(light_curve)
-    return scores
+    return light_curves
 
 
 def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) -> int:

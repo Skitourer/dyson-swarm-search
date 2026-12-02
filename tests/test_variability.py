@@ -66,3 +66,11 @@ def test_light_curve_rejects_mismatched_arrays() -> None:
 def test_light_curve_rejects_too_few_epochs() -> None:
     with pytest.raises(ValueError, match="at least"):
         LightCurve(np.zeros(5), np.ones(5), np.ones(5), np.ones(5), np.ones(5))
+
+
+def test_color_slope_ignores_fully_hidden_epochs(rng: np.random.Generator) -> None:
+    light_curve = make_light_curve(rng, dip_depth=0.2, dip_every=5)
+    bp_flux = light_curve.bp_flux.copy()
+    rp_flux = light_curve.rp_flux.copy()
+    bp_flux[1] = rp_flux[1] = 0.0  # star fully hidden at one epoch
+    assert dip_color_slope(bp_flux, rp_flux) == pytest.approx(1.0, abs=0.05)

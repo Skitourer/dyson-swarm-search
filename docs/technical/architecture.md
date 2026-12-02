@@ -21,6 +21,7 @@ flowchart LR
 | `epoch_photometry` | Pivot of Gaia DataLink rows into simultaneous G, BP, RP | yes |
 | `control_sample` | Matched control stars without infrared excess, empirical p-values | yes |
 | `positive_controls` | Known variable classes and their expected ordering | yes |
+| `injection` | Simulated swarm occultations and detection efficiency | yes |
 | `adql` | Validated ADQL strings | yes |
 | `config` | Environment variables | reads the environment |
 | `archive` | Gaia TAP and DataLink through astroquery, Parquet cache | network, files |
@@ -81,3 +82,24 @@ need no threshold:
 
 Per-object regions (thresholds) are left to pre-registration, once these distributions are
 known.
+
+## Injection and recovery
+
+`injection-recovery LABEL` injects simulated swarms into the control stars of a candidate
+and measures the fraction detected (research plan, step 3).
+
+- **Swarm model.** Opaque elements, each hiding a fraction *a* of the stellar disc, cross
+  the line of sight independently and stay in front for a crossing time set by the
+  Keplerian speed (star radius, mass and orbit as options; 0.3 R☉, 0.3 M☉, 0.1 au by
+  default). The number in front is Poisson distributed with mean γ / *a*, so the mean
+  hidden fraction equals the covering fraction γ for small elements. Close epochs share
+  elements, so Gaia's 106-minute pairs are correlated as they should be. Dimming is grey;
+  limb darkening is neglected.
+- **Detection.** The same rule as the control sample: one statistic with an empirical
+  p-value at most α / 5 against the uninjected stars (α = 0.01 by default), each star
+  compared with the others only.
+- **Grid.** γ from 0.001 to 0.3 and *a* from 10⁻⁴ to 10. Many small elements give a steady
+  dimming that variability cannot detect; rare large ones give deep dips.
+
+Scoring costs about 0.35 s per light curve, mostly the periodogram: a full grid on
+1,000 control stars takes a few hours.

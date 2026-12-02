@@ -67,3 +67,32 @@ def make_epoch_table(source_id: int, rng: np.random.Generator) -> Table:
             rows["flux_error"].append(0.002)
             rows["rejected_by_photometry"].append(False)
     return Table(rows)
+
+
+def star_rows(source_ids: list[int], rng: np.random.Generator) -> Table:
+    """Return fictitious Gaia + AllWISE rows of stars that all match each other."""
+    size = len(source_ids)
+    w1 = rng.normal(11.0, 0.3, size)
+    return Table(
+        {
+            "source_id": source_ids,
+            "parallax": np.full(size, 10.0),
+            "parallax_over_error": np.full(size, 50.0),
+            "ruwe": np.full(size, 1.0),
+            "ecl_lat": -30.0 + rng.uniform(-1, 1, size),
+            "phot_g_n_obs": 400.0 + rng.uniform(-20, 20, size),
+            "phot_g_mean_mag": 15.0 + rng.uniform(-0.3, 0.3, size),
+            "phot_bp_mean_mag": np.full(size, 17.0),
+            "phot_rp_mean_mag": np.full(size, 14.5),
+            # Isolated-star value of the BP/RP excess factor at BP-RP = 2.5.
+            "phot_bp_rp_excess_factor": np.full(size, 1.4066),
+            "w1mpro": w1,
+            "w1mpro_error": np.full(size, 0.02),
+            "w3mpro": w1 - 0.2 + rng.normal(0, 0.03, size),
+            "w3mpro_error": np.full(size, 0.03),
+            "w4mpro": w1 - 0.3 + rng.normal(0, 0.05, size),
+            "w4mpro_error": np.full(size, 0.05),
+            "cc_flags": ["0000"] * size,
+            "ext_flag": np.zeros(size, dtype=np.int64),
+        }
+    )
