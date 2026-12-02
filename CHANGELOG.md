@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.2.0...dyson-swarm-search-v0.3.0) (2026-12-02)
+
+
+### Features
+
+* measure the detection efficiency of injected swarm occultations ([#11](https://github.com/Skitourer/dyson-swarm-search/issues/11)) ([4d9356e](https://github.com/Skitourer/dyson-swarm-search/commit/4d9356e6b0fe090e5153cd7047c6b62481771bfe))
+
+
+### Performance Improvements
+
+* score injected light curves in a process pool ([#13](https://github.com/Skitourer/dyson-swarm-search/issues/13)) ([173a62d](https://github.com/Skitourer/dyson-swarm-search/commit/173a62d975a7362e14516dd6c2b14866e74ea9c0))
+
 ## [0.2.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.1.0...dyson-swarm-search-v0.2.0) (2026-12-02)
 
 
