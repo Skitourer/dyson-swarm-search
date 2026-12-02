@@ -36,9 +36,10 @@ un échantillon témoin.
 ## Étapes
 
 1. **Jour un.** Récupérer la photométrie par époque DR4 des candidats A à J et les noter.
-2. **Échantillon témoin.** Pour chaque candidat, des étoiles de magnitude G, couleur,
-   distance et position proches, sans excès infrarouge ; exprimer chaque statistique en
-   percentile de cet échantillon. Sans lui, aucun score n'a de sens.
+2. **Échantillon témoin.** Pour chaque candidat, environ 1 000 étoiles passant la même
+   sélection, appariées en magnitude G, couleur, échantillonnage temporel Gaia et
+   encombrement, sans excès infrarouge ; exprimer chaque statistique en p-valeur empirique
+   face à cet échantillon. Sans lui, aucun score n'a de sens.
 3. **Injection et recouvrement.** Injecter des occultations simulées (fraction de
    couverture, distribution de tailles des éléments, périodes orbitales) dans de vraies
    courbes Gaia et mesurer l'efficacité de détection. Un résultat nul devient ainsi les
@@ -61,6 +62,9 @@ correspondantes.
 2. **Pré-enregistrement.** Figer les statistiques, seuils, définition de l'échantillon
    témoin et règle de classement dans une version datée et étiquetée de ce document
    (archivée sur Zenodo) avant de noter la moindre courbe de lumière DR4 d'un candidat.
+   Les tolérances de l'échantillon témoin sont figées avec un test de sensibilité : relancer
+   avec toutes les tolérances divisées et multipliées par deux ; un candidat dont les
+   p-valeurs changent nettement n'est pas robuste.
 3. **Témoins positifs.** Les statistiques doivent classer comme prévu des objets de nature
    connue : binaires à éclipses (périodiques), « dippers » d'étoiles jeunes et étoile de
    Boyajian (creux apériodiques mais chromatiques dus à la poussière, Boyajian et al. 2018,

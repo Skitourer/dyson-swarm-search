@@ -3,7 +3,13 @@
 import re
 from collections.abc import Iterable
 
-from dyson_swarm_search.control_sample import MatchTolerance, StarProperties
+from dyson_swarm_search.control_sample import (
+    MAX_DISTANCE_PC,
+    MAX_RUWE,
+    MIN_PARALLAX_OVER_ERROR,
+    MatchTolerance,
+    StarProperties,
+)
 
 _SCHEMA_PATTERN = re.compile(r"gaiadr\d")
 
@@ -24,6 +30,8 @@ _GAIA_COLUMNS = (
     "g.phot_g_n_obs",
     "g.phot_g_mean_flux_over_error",
     "g.phot_variable_flag",
+    "g.ecl_lat",
+    "g.phot_bp_rp_excess_factor",
 )
 _WISE_COLUMNS = (
     *(f"w.w{band}mpro{suffix}" for band in range(1, 5) for suffix in ("", "_error")),
@@ -66,7 +74,9 @@ def nearby_wise_detected_query(
     """Return a query for well-measured nearby stars detected by WISE at 12 and 22 microns.
 
     Cuts follow Suazo et al. 2024 (MNRAS 531, 695): RUWE <= 1.4 for a clean single-star
-    astrometric solution and W3 and W4 detections, which carry the swarm's waste heat.
+    astrometric solution and W3 and W4 detections, which carry the swarm's waste heat. A
+    band is detected when AllWISE gives an error; otherwise its magnitude is a 95 % upper
+    limit (Cutri et al. 2013, AllWISE explanatory supplement).
     """
     checked_schema = _checked_schema(schema)
     if max_distance_pc <= 0 or max_ruwe <= 0 or top <= 0:
@@ -74,10 +84,10 @@ def nearby_wise_detected_query(
     min_parallax_mas = 1000.0 / max_distance_pc
     return _select_with_wise(checked_schema, top) + (
         f"WHERE g.parallax >= {min_parallax_mas:.6f}\n"
-        "  AND g.parallax_over_error > 10\n"
+        f"  AND g.parallax_over_error > {MIN_PARALLAX_OVER_ERROR:.1f}\n"
         f"  AND g.ruwe <= {max_ruwe:.3f}\n"
-        "  AND w.w3mpro IS NOT NULL\n"
-        "  AND w.w4mpro IS NOT NULL\n"
+        "  AND w.w3mpro_error IS NOT NULL\n"
+        "  AND w.w4mpro_error IS NOT NULL\n"
         "ORDER BY g.parallax DESC"
     )
 
@@ -86,34 +96,34 @@ def control_pool_query(
     target: StarProperties,
     schema: str,
     tolerance: MatchTolerance | None = None,
-    max_ruwe: float = 1.4,
-    top: int = 5_000,
+    top: int = 20_000,
 ) -> str:
-    """Return a query for stars around a candidate's magnitude, colour, distance and position.
+    """Return a query for stars near a candidate in magnitude, colour and Gaia sampling.
 
-    Quality cuts are those of ``nearby_wise_detected_query`` (Suazo et al. 2024, MNRAS 531,
-    695), so control stars pass the same selection as the candidates. Rows are drawn in
-    ``random_index`` order, an unbiased subset when the pool exceeds ``top``.
+    Control stars pass the candidates' selection (volume and astrometric cuts of Suazo et
+    al. 2024, MNRAS 531, 695) and need a W1 detection only: requiring W3 and W4 detections
+    would keep mostly stars with an excess. Rows come in ``random_index`` order, an unbiased
+    subset when the pool exceeds ``top``; crowding and infrared excess are checked locally.
     """
     checked_schema = _checked_schema(schema)
     limits = tolerance if tolerance is not None else MatchTolerance()
-    if max_ruwe <= 0 or top <= 0:
-        raise ValueError("max_ruwe and top must be positive")
-    nearest_pc = target.distance_pc * (1 - limits.distance_fraction)
-    farthest_pc = target.distance_pc * (1 + limits.distance_fraction)
+    if top <= 0:
+        raise ValueError("top must be positive")
+    fewest_obs = target.n_obs * (1 - limits.n_obs_fraction)
+    most_obs = target.n_obs * (1 + limits.n_obs_fraction)
+    latitude = target.ecliptic_latitude_deg
     return _select_with_wise(checked_schema, top) + (
-        "WHERE 1 = CONTAINS(POINT('ICRS', g.ra, g.dec),\n"
-        f"                 CIRCLE('ICRS', {target.ra_deg:.6f}, {target.dec_deg:.6f}, "
-        f"{limits.sky_radius_deg:.6f}))\n"
-        f"  AND g.phot_g_mean_mag BETWEEN {target.g_mag - limits.g_mag:.4f} "
+        f"WHERE g.phot_g_mean_mag BETWEEN {target.g_mag - limits.g_mag:.4f} "
         f"AND {target.g_mag + limits.g_mag:.4f}\n"
         f"  AND g.bp_rp BETWEEN {target.bp_rp - limits.bp_rp:.4f} "
         f"AND {target.bp_rp + limits.bp_rp:.4f}\n"
-        f"  AND g.parallax BETWEEN {1000.0 / farthest_pc:.6f} AND {1000.0 / nearest_pc:.6f}\n"
-        "  AND g.parallax_over_error > 10\n"
-        f"  AND g.ruwe <= {max_ruwe:.3f}\n"
-        "  AND w.w3mpro IS NOT NULL\n"
-        "  AND w.w4mpro IS NOT NULL\n"
+        f"  AND g.phot_g_n_obs BETWEEN {fewest_obs:.1f} AND {most_obs:.1f}\n"
+        f"  AND g.ecl_lat BETWEEN {latitude - limits.ecliptic_latitude_deg:.4f} "
+        f"AND {latitude + limits.ecliptic_latitude_deg:.4f}\n"
+        f"  AND g.parallax >= {1000.0 / MAX_DISTANCE_PC:.6f}\n"
+        f"  AND g.parallax_over_error > {MIN_PARALLAX_OVER_ERROR:.1f}\n"
+        f"  AND g.ruwe <= {MAX_RUWE:.3f}\n"
+        "  AND w.w1mpro_error IS NOT NULL\n"
         f"  AND g.source_id <> {target.source_id}\n"
         "ORDER BY g.random_index"
     )

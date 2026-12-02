@@ -34,9 +34,10 @@ a control sample.
 ## Steps
 
 1. **Day one.** Fetch DR4 epoch photometry of candidates A to J and score them.
-2. **Control sample.** For each candidate, stars of similar G magnitude, colour, distance and
-   sky position without infrared excess; report each statistic as a percentile of this
-   sample. Without it, no score means anything.
+2. **Control sample.** For each candidate, about 1,000 stars passing the same selection,
+   matched in G magnitude, colour, Gaia time sampling and crowding, without infrared
+   excess; report each statistic as an empirical p-value against this sample. Without it,
+   no score means anything.
 3. **Injection and recovery.** Inject simulated occultations (covering fraction, element
    size distribution, orbital periods) into real Gaia light curves and measure the detection
    efficiency. This turns a null result into the first variability-based upper limits on
@@ -55,7 +56,9 @@ written pass criterion fixed before the corresponding data are looked at.
    862, 21). Adjust the claim of novelty to what is found.
 2. **Pre-registration.** Freeze the statistics, thresholds, control-sample definition and
    ranking rule in a dated, tagged version of this document (archived on Zenodo) before
-   scoring any DR4 candidate light curve.
+   scoring any DR4 candidate light curve. The control-sample tolerances are frozen with a
+   sensitivity test: rerun with every tolerance halved and doubled; a candidate whose
+   p-values change markedly is not robust.
 3. **Positive controls.** The statistics must classify objects of known nature as expected:
    eclipsing binaries (periodic), young-star "dippers" and Boyajian's star (aperiodic but
    chromatic dust dips, Boyajian et al. 2018, ApJL 853, L8), spotted rotators (symmetric).

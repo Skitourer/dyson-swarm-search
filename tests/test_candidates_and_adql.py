@@ -54,6 +54,8 @@ def test_nearby_query_converts_distance_to_parallax() -> None:
     assert query.startswith("SELECT TOP 50 ")
     assert "g.parallax >= 10.000000" in query
     assert "g.ruwe <= 1.400" in query
+    # A magnitude without error is an AllWISE upper limit, not a detection.
+    assert "w.w4mpro_error IS NOT NULL" in query
 
 
 def test_nearby_query_rejects_non_positive_limits() -> None:

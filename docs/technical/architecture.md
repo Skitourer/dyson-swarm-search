@@ -7,7 +7,7 @@ flowchart LR
     archive --> epoch[epoch_photometry.py<br>long format to light curve]
     epoch --> variability[variability.py<br>statistics]
     sed[sed.py<br>swarm SED model] -.-> ranking[(ranking, next step)]
-    variability --> control[control_sample.py<br>matched stars, percentiles]
+    variability --> control[control_sample.py<br>matched stars, p-values]
     adql --> control
     control --> ranking
     cli[cli.py] --> archive
@@ -19,7 +19,7 @@ flowchart LR
 | `sed` | Star plus swarm spectral energy distribution (Wright et al. 2014) | yes |
 | `variability` | Light-curve statistics | yes |
 | `epoch_photometry` | Pivot of Gaia DataLink rows into simultaneous G, BP, RP | yes |
-| `control_sample` | Matched control stars without infrared excess, percentile ranks | yes |
+| `control_sample` | Matched control stars without infrared excess, empirical p-values | yes |
 | `adql` | Validated ADQL strings | yes |
 | `config` | Environment variables | reads the environment |
 | `archive` | Gaia TAP and DataLink through astroquery, Parquet cache | network, files |
@@ -30,24 +30,34 @@ with the network.
 
 ## Control sample
 
-`control` ranks each candidate statistic as a percentile of the same statistic on matched
-stars (research plan, step 2):
+`control` compares each candidate statistic with the same statistic on matched stars
+(research plan, step 2):
 
-1. `control_pool_query` fetches up to 5,000 stars around the candidate, with the quality
-   cuts of the candidate search (RUWE ≤ 1.4, parallax over error > 10, W3 and W4
-   detected), in `random_index` order.
-2. `select_control_sample` keeps the stars within every tolerance and without infrared
-   excess, closest first, up to `--size` (100 by default).
-3. Each statistic of the candidate becomes the percentage of control stars at or below it.
+1. `control_pool_query` fetches up to 20,000 stars near the candidate in G, colour, number
+   of G observations and ecliptic latitude. They pass the candidates' selection (≤ 300 pc,
+   parallax over error > 10, RUWE ≤ 1.4) and need a W1 detection only, in `random_index`
+   order.
+2. `select_control_sample` keeps the stars within every tolerance, with the same crowding
+   and without infrared excess, closest first, up to `--size` (1,000 by default).
+3. Each statistic becomes an empirical p-value (k + 1)/(N + 1): the fraction of control
+   stars at least as swarm-like (strong, dip-dominated, frequent, grey, aperiodic dimming).
 
 | Quantity | Tolerance | Why |
 |---|---|---|
 | G magnitude | ± 0.5 mag | photon noise within about 26 % (Riello et al. 2021) |
 | BP − RP | ± 0.2 mag | neighbouring spectral subclasses (Pecaut & Mamajek 2013) |
-| Distance | ± 20 % | similar absolute magnitude and WISE beam size in au |
-| Sky position | 10° cone | similar Gaia scanning-law sampling (Prusti et al. 2016) |
-| Infrared excess | W1 − W3 or W1 − W4 above the matched stars' median by 3 robust σ | excluded |
+| Number of G observations | ± 20 % | same epoch count (Gaia scanning law, Prusti et al. 2016) |
+| Ecliptic latitude | ± 5° | same time spacing of the epochs |
+| Corrected BP/RP excess factor C* | ± 1 σ(G) | same crowding, hence same BP/RP contamination (Riello et al. 2021) |
 
-The tolerances are design choices to freeze at pre-registration (scientific validation,
-step 2). In DR3, quiet control stars have no epoch photometry, so the command becomes
-useful with DR4.
+**Infrared excess.** AllWISE gives a magnitude without error when a band is not detected:
+it is then a 95 % upper limit. A detected W3 or W4 band must not exceed the matched stars'
+median W1 − W3 or W1 − W4 by more than 3 σ, combining their robust scatter with the star's
+own errors. A non-detection keeps the star: at matched magnitude it rules out an excess as
+bright as a detected candidate's. Requiring W3 and W4 detections instead would keep mostly
+stars with an excess. Extended sources and artefact flags on a detected band are excluded.
+
+The tolerances are design choices frozen at pre-registration and checked with
+`--tolerance-scale 0.5` and `2`. With 1,000 stars the smallest p-value is about 0.001,
+enough for 7 candidates × 5 statistics after a Bonferroni correction. In DR3, quiet control
+stars have no epoch photometry, so the command becomes useful with DR4.
