@@ -7,6 +7,10 @@ cause when they cross the star, now measurable for every star in
 
 For astronomers, SETI researchers and curious programmers. Research code, early stage.
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24748718.svg)](https://doi.org/10.5281/zenodo.24748718)
+The analysis is [pre-registered](docs/technical/pre-registration.md): version 1 is archived
+with release 0.4.0 on Zenodo ([10.5281/zenodo.24748719](https://doi.org/10.5281/zenodo.24748719)).
+
 ```console
 $ uv run dyson-swarm-search candidates --viable
 A  J1245-2652  3496509309189181184  suggestive  Suazo et al. 2024, MNRAS 531, 695
