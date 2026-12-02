@@ -52,7 +52,7 @@ from dyson_swarm_search.positive_controls import (
     ReferenceClass,
     class_medians,
 )
-from dyson_swarm_search.results import ControlResult, write_results
+from dyson_swarm_search.results import ControlResult, write_results, write_table
 from dyson_swarm_search.variability import LightCurve, VariabilityScore, score_light_curve
 from dyson_swarm_search.verdict import (
     DEFAULT_ALPHA,
@@ -140,6 +140,17 @@ def _parser() -> argparse.ArgumentParser:
     )
     _add_workers_option(robustness)
     robustness.set_defaults(handler=_check_robustness)
+
+    negative = commands.add_parser(
+        "negative-control",
+        help="false-positive rate of each candidate's control stars, without its light curve",
+    )
+    negative.add_argument("labels", nargs="*", help="candidate labels (default: all viable)")
+    negative.add_argument(
+        "--size", type=_positive_int, default=DEFAULT_CONTROL_SIZE, help="control stars"
+    )
+    _add_workers_option(negative)
+    negative.set_defaults(handler=_check_negative_controls)
 
     positive = commands.add_parser(
         "positive-controls", help="score known variables and check the expected class ordering"
@@ -430,6 +441,65 @@ def _print_result(result: ControlResult) -> None:
     )
 
 
+def _check_negative_controls(arguments: argparse.Namespace, settings: Settings) -> int:
+    """Test each control star against the others, never loading the candidate's light curve.
+
+    Same control sample (tolerance scale 1) and same rule as the negative-control line of
+    ``control``, so this pre-registered criterion can be checked before any candidate
+    light curve is fetched.
+    """
+    candidates = _selected(arguments.labels)
+    source_ids = _source_ids(candidates, settings)
+    rows = _candidate_rows(source_ids, settings)
+    exit_code = 0 if len(source_ids) == len(candidates) else 1
+    print("label  controls  false_positive_rate  limit   outcome")
+    table: list[list[object]] = []
+    for candidate, source_id in source_ids.items():
+        matches = np.flatnonzero(rows["source_id"] == source_id)
+        if len(matches) == 0:
+            print(f"{candidate.label:<5}  not in the Gaia query result", file=sys.stderr)
+            exit_code = 1
+            continue
+        target = star_properties(rows, int(matches[0]))
+        control_ids = _control_ids(target, settings, arguments.size, MatchTolerance())
+        light_curves = list(_light_curves_by_source(control_ids, settings).values())
+        if len(light_curves) < 2:
+            print(f"{candidate.label:<5}  too few control light curves", file=sys.stderr)
+            exit_code = 1
+            continue
+        with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+            scores = list(mapper(score_light_curve, light_curves))
+        rate = false_positive_rate(scores)
+        limit = false_positive_limit(len(scores))
+        outcome = "PASS" if rate <= limit else "FAIL"
+        if outcome == "FAIL":
+            exit_code = 1
+        print(f"{candidate.label:<5}  {len(scores):>8}  {rate:>19.4f}  {limit:.4f}  {outcome}")
+        table.append([candidate.label, source_id, len(scores), rate, limit, outcome])
+    if table:
+        _save_table(
+            [
+                "label",
+                "source_id",
+                "control_count",
+                "false_positive_rate",
+                "false_positive_limit",
+                "outcome",
+            ],
+            table,
+            "negative-control",
+            settings,
+        )
+    return exit_code
+
+
+def _save_table(
+    header: Sequence[str], rows: Sequence[Sequence[object]], command: str, settings: Settings
+) -> None:
+    path = write_table(header, rows, settings.data_dir / "results", command, settings.gaia_schema)
+    print(f"Results saved to {path}")
+
+
 def _save(results: list[ControlResult], command: str, settings: Settings) -> None:
     if results:
         path = write_results(results, settings.data_dir / "results", command, settings.gaia_schema)
@@ -475,6 +545,33 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
     print(
         f"{_pass_or_fail(drop)}  efficiency falls by at most {drop:.2f} when the covering "
         f"fraction increases (limit {EFFICIENCY_TOLERANCE})"
+    )
+    cells = [
+        [candidate.label, seed, covering_fraction, ratio, efficiency]
+        for seed, seed_grid in ((arguments.seed, grid), (arguments.seed + 1, other_seed_grid))
+        for covering_fraction, efficiencies in zip(_COVERING_FRACTIONS, seed_grid, strict=True)
+        for ratio, efficiency in zip(_ELEMENT_AREA_RATIOS, efficiencies, strict=True)
+    ]
+    _save_table(
+        ["label", "seed", "covering_fraction", "element_area_ratio", "efficiency"],
+        cells,
+        "injection-recovery",
+        settings,
+    )
+    _save_table(
+        ["label", "check", "value", "limit", "outcome"],
+        [
+            [
+                candidate.label,
+                "seed_difference",
+                difference,
+                EFFICIENCY_TOLERANCE,
+                _pass_or_fail(difference),
+            ],
+            [candidate.label, "largest_drop", drop, EFFICIENCY_TOLERANCE, _pass_or_fail(drop)],
+        ],
+        "injection-recovery-criteria",
+        settings,
     )
     return 0
 
@@ -579,10 +676,12 @@ def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) 
         )
         print(f"{reference_class.value:<20}  {len(class_scores):>6}  {statistics}")
     print()
+    checks: list[list[object]] = []
     for prediction in PREDICTIONS:
         support = prediction.support(scores_by_class)
         verdict = {True: "PASS", False: "FAIL", None: "N/A "}[prediction.outcome(scores_by_class)]
         print(f"{verdict}  {prediction.description}  (bootstrap support {support:.3f})")
+        checks.append([prediction.description, verdict.strip(), support, "", ""])
     boyajian = [light_curves[i] for i in ids_by_class[ReferenceClass.BOYAJIAN_STAR] if i in scores]
     if boyajian:
         interval = color_slope_interval(boyajian[0].bp_flux, boyajian[0].rp_flux)
@@ -592,6 +691,13 @@ def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) 
     print(
         f"{verdict}  Boyajian's star dips are not grey "
         f"(colour slope interval [{interval[0]:.2f}, {interval[1]:.2f}])"
+    )
+    checks.append(["Boyajian's star dips are not grey", verdict.strip(), "", *interval])
+    _save_table(
+        ["check", "outcome", "bootstrap_support", "color_slope_low", "color_slope_high"],
+        checks,
+        "positive-controls",
+        settings,
     )
     size_mb = archive.cache_size_bytes(settings.data_dir) / 1e6
     print(f"\nCache: {size_mb:.1f} MB in {settings.data_dir}")

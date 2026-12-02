@@ -247,3 +247,36 @@ def test_cli_maps_candidates_to_dr4_sources(
     captured = capsys.readouterr()
     assert "I      not scored: DR4 source split" in captured.err
     assert queries[-1].endswith("WHERE g.source_id IN (77)")
+
+
+def test_cli_negative_control_never_fetches_the_candidate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    candidate_id = 2660349163149053824  # candidate D
+    fetched: set[int] = set()
+
+    def fake_run(adql: str) -> Table:
+        if "IN (" in adql:
+            return star_rows([candidate_id], rng)
+        return star_rows(list(range(100, 130)), rng)
+
+    def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        fetched.update(source_ids)
+        return {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+    monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
+
+    exit_code = cli.main(["negative-control", "D", "--size", "20", "--workers", "1"])
+    lines = capsys.readouterr().out.splitlines()
+    assert candidate_id not in fetched
+    assert len(fetched) > 0
+    assert lines[1].split()[:2] == ["D", str(len(fetched))]
+    assert lines[1].split()[-1] in {"PASS", "FAIL"}
+    assert exit_code == (0 if lines[1].endswith("PASS") else 1)
+    saved = Path(lines[2].removeprefix("Results saved to ")).read_text(encoding="utf-8")
+    assert saved.splitlines()[0].startswith("label,source_id,control_count,false_positive_rate")

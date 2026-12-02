@@ -136,6 +136,11 @@ def test_cli_reports_positive_controls(
     # The fictitious Boyajian's star has grey dips, so it fails its check.
     assert "FAIL  Boyajian's star dips are not grey" in output
     assert "Cache:" in output
+    saved = next(tmp_path.glob("results/positive-controls-*.csv")).read_text(encoding="utf-8")
+    rows = saved.splitlines()
+    assert rows[0].startswith("check,outcome,bootstrap_support,color_slope_low,color_slope_high")
+    assert rows[-1].startswith("Boyajian's star dips are not grey,FAIL,")
+    assert rows[1].endswith(",gaiadr3," + rows[1].split(",")[-1])
 
 
 def test_cli_refuses_downloads_above_the_limit(

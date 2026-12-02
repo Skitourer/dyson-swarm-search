@@ -121,12 +121,15 @@ colour slope and the verdict of the pre-registration (`verdict` module):
 Grey dimming is what a swarm would show, but also dust of grains larger than about a micron
 (Bredall et al. 2020, MNRAS 496, 3257): it rules out small grains only. A second line gives
 the negative control: the fraction of control stars found variable against the others,
-which must not exceed α plus three binomial standard deviations.
+which must not exceed α plus three binomial standard deviations. `negative-control`
+computes the same line from the same control sample without loading the candidate's light
+curve, so this pre-registered criterion can be checked before the candidates are scored.
 
 `robustness` runs the same comparison with every tolerance halved and doubled and reports
 a candidate as robust only if its verdict is identical at the three scales
-(pre-registration). Both commands save their results to a timestamped CSV file in
-`data/results/`, with the code version, Gaia schema and time on every row.
+(pre-registration). These commands, `positive-controls` and `injection-recovery` save
+their results to timestamped CSV files in `data/results/`, with the code version, Gaia
+schema and time on every row.
 
 When the archive is overloaded (HTTP 429 or a 5xx gateway error), queries and downloads
 are retried after 30, 60, 120, 240 and 480 s before giving up.
