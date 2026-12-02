@@ -28,6 +28,24 @@ GitHub proxy refuses settings changes.
 | Pages | Published by the Docs workflow |
 | Ruleset `Protect main` | Pull request required, squash only; required checks `Lint, type check and test`, `Secret scan`, `analyze`; linear history; no force push or deletion; admins may bypass only through a pull request |
 
-!!! note "release-please"
-    Because Actions cannot create pull requests, release-please stays inactive until a
-    dedicated GitHub App is set up (conventions, section 10).
+## Release GitHub App
+
+Actions cannot create pull requests, so release-please opens its release PR with a token of
+the dedicated GitHub App `skitourer-publication` (conventions, section 10). A PR opened by
+the App also triggers CI, unlike one opened with the workflow token. Set it up once:
+
+1. Install the App on the repository: GitHub → Settings → Applications → the App →
+   *Configure* → *Only select repositories*. It needs read and write access to contents,
+   issues and pull requests.
+2. In the App settings (Settings → Developer settings → GitHub Apps → the App), note the
+   *App ID* on the *General* tab and generate a key under *Credentials* → *Key pairs*.
+3. Store both in the repository, then delete the downloaded key file (a new key can be
+   generated at any time):
+
+    ```bash
+    gh variable set RELEASE_APP_ID --body <App ID> --repo Skitourer/dyson-swarm-search
+    gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search < key.pem
+    ```
+
+    In PowerShell, pipe the key instead:
+    `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search`.

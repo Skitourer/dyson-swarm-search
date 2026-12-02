@@ -36,8 +36,13 @@ DEFAULT_N_OBS_TOLERANCE_FRACTION: Final = 0.2
 DEFAULT_ECLIPTIC_LATITUDE_TOLERANCE_DEG: Final = 5.0
 # BP and RP fluxes include neighbours that G excludes; the colour-corrected flux excess
 # factor C* measures this crowding, in units of its expected scatter at the candidate's
-# G magnitude (Riello et al. 2021, A&A 649, A3, section 6).
+# G magnitude (Riello et al. 2021, A&A 649, A3, section 6 and section 9.4).
 DEFAULT_EXCESS_FACTOR_TOLERANCE_SIGMA: Final = 1.0
+# Validity of the C* colour polynomials and of its scatter fit (Riello et al. 2021, A&A 649,
+# A3, section 6 and section 9.4); M dwarfs (BP-RP of about 2 to 4) fall well inside.
+MIN_EXCESS_FIT_BP_RP: Final = -1.0
+MAX_EXCESS_FIT_BP_RP: Final = 7.0
+MIN_EXCESS_SCATTER_G_MAG: Final = 4.0
 
 # Candidate selection reused for control stars: the Hephaistos volume and astrometric cuts
 # of Suazo et al. 2024 (MNRAS 531, 695).
@@ -148,10 +153,14 @@ class MatchTolerance:
 def corrected_excess_factor(excess_factor: ArrayLike, bp_rp: ArrayLike) -> FloatArray:
     """Return C*, the BP/RP flux excess factor minus its colour trend for isolated stars.
 
-    Colour polynomials of Riello et al. 2021 (A&A 649, A3).
+    C* = C - f(BP-RP), equation 9 of Riello et al. 2021 (A&A 649, A3), with the colour
+    polynomials f of their table 2. The fit holds for -1 <= BP-RP <= 7 only; outside this
+    range C* is NaN, so such stars are never matched.
     """
     factor = np.asarray(excess_factor, dtype=np.float64)
     colour = np.asarray(bp_rp, dtype=np.float64)
+    with np.errstate(invalid="ignore"):
+        valid = (colour >= MIN_EXCESS_FIT_BP_RP) & (colour <= MAX_EXCESS_FIT_BP_RP)
     trend = np.select(
         [colour < 0.5, colour < 4.0],
         [
@@ -160,14 +169,16 @@ def corrected_excess_factor(excess_factor: ArrayLike, bp_rp: ArrayLike) -> Float
         ],
         default=1.057572 + 0.140537 * colour,
     )
-    return factor - trend
+    return np.where(valid, factor - trend, np.nan)
 
 
 def excess_factor_scatter(g_mag: float) -> float:
     """Return the expected 1-sigma scatter of C* at magnitude G.
 
-    Fit of Riello et al. 2021 (A&A 649, A3).
+    Equation 21 of Riello et al. 2021 (A&A 649, A3), valid for G > 4 only.
     """
+    if not g_mag > MIN_EXCESS_SCATTER_G_MAG:
+        raise ValueError(f"the C* scatter fit needs G > {MIN_EXCESS_SCATTER_G_MAG}")
     return 0.0059898 + 8.817481e-12 * g_mag**7.618399
 
 
