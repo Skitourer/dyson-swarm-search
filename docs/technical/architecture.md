@@ -20,6 +20,7 @@ flowchart LR
 | `variability` | Light-curve statistics | yes |
 | `epoch_photometry` | Pivot of Gaia DataLink rows into simultaneous G, BP, RP | yes |
 | `control_sample` | Matched control stars without infrared excess, empirical p-values | yes |
+| `positive_controls` | Known variable classes and their expected ordering | yes |
 | `adql` | Validated ADQL strings | yes |
 | `config` | Environment variables | reads the environment |
 | `archive` | Gaia TAP and DataLink through astroquery, Parquet cache | network, files |
@@ -61,3 +62,22 @@ The tolerances are design choices frozen at pre-registration and checked with
 `--tolerance-scale 0.5` and `2`. With 1,000 stars the smallest p-value is about 0.001,
 enough for 7 candidates × 5 statistics after a Bonferroni correction. In DR3, quiet control
 stars have no epoch photometry, so the command becomes useful with DR4.
+
+## Positive controls
+
+`positive-controls` scores Gaia DR3 variables of known nature (scientific validation,
+step 3): random subsets (`--per-class`, 100 by default) of eclipsing binaries
+(`vari_eclipsing_binary`), spotted rotators (`vari_rotation_modulation`) and young stellar
+objects (`vari_classifier_result`, class `YSO`), plus Boyajian's star found by a cone
+search. It checks orderings of class medians that follow from the working hypothesis and
+need no threshold:
+
+| Prediction | Statistic |
+|---|---|
+| Eclipses more dip-dominated than spot modulation | `dimming_asymmetry` |
+| Eclipses dim more epochs than spot modulation | `dip_fraction` |
+| Young stellar objects less periodic than eclipsing binaries and spotted rotators | `periodicity_power` |
+| Dust dimming of young stellar objects redder than eclipses | `dip_color_slope` |
+
+Per-object regions (thresholds) are left to pre-registration, once these distributions are
+known.

@@ -16,6 +16,10 @@ EpochFetcher = Callable[[list[int], str], dict[int, Table]]
 Columns = dict[str, NDArray[Any]]
 
 
+class DownloadLimitError(RuntimeError):
+    """A request would download more light curves than allowed."""
+
+
 def run_gaia_query(adql: str) -> Table:
     """Run an asynchronous ADQL job on the Gaia archive and return its result table."""
     from astroquery.gaia import Gaia  # Deferred: importing astroquery is slow.
@@ -62,17 +66,34 @@ def cached_epoch_photometry(
     data_release: str,
     cache_dir: Path,
     fetch: EpochFetcher | None = None,
+    max_downloads: int | None = None,
 ) -> dict[int, Path]:
-    """Return Parquet files of epoch photometry per source, downloading only missing ones."""
+    """Return Parquet files of epoch photometry per source, downloading only missing ones.
+
+    Refuses to start when more than ``max_downloads`` light curves are missing, so that a
+    mistaken query never turns into a bulk download.
+    """
     fetcher = fetch if fetch is not None else fetch_gaia_epoch_photometry
     folder = cache_dir / "epoch_photometry" / data_release.replace(" ", "_").lower()
     paths = {source_id: folder / f"{source_id}.parquet" for source_id in source_ids}
     missing = [source_id for source_id, path in paths.items() if not path.exists()]
+    if max_downloads is not None and len(missing) > max_downloads:
+        raise DownloadLimitError(
+            f"{len(missing)} light curves to download exceed the limit of {max_downloads} "
+            "(DSS_MAX_EPOCH_DOWNLOADS)"
+        )
     if missing:
         folder.mkdir(parents=True, exist_ok=True)
         for source_id, table in fetcher(missing, data_release).items():
             write_parquet(table, paths[source_id], {"data_release": data_release})
     return {source_id: path for source_id, path in paths.items() if path.exists()}
+
+
+def cache_size_bytes(cache_dir: Path) -> int:
+    """Return the total size of the files in the cache folder."""
+    if not cache_dir.exists():
+        return 0
+    return sum(path.stat().st_size for path in cache_dir.rglob("*") if path.is_file())
 
 
 def table_columns(table: Table) -> Columns:

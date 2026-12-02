@@ -9,42 +9,11 @@ from astropy.table import Table
 
 from dyson_swarm_search import archive, cli
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
-from tests.conftest import make_light_curve
-
-
-def _epoch_table(source_id: int, rng: np.random.Generator) -> Table:
-    """Return fictitious long-format epoch photometry like Gaia DataLink serves it."""
-    light_curve = make_light_curve(rng, dip_depth=0.05, dip_every=4)
-    rows: dict[str, list[object]] = {
-        name: []
-        for name in (
-            "source_id",
-            "transit_id",
-            "band",
-            "time",
-            "flux",
-            "flux_error",
-            "rejected_by_photometry",
-        )
-    }
-    for index, time in enumerate(light_curve.times_day):
-        for band, flux in (
-            ("G", light_curve.g_flux[index]),
-            ("BP", light_curve.bp_flux[index]),
-            ("RP", light_curve.rp_flux[index]),
-        ):
-            rows["source_id"].append(source_id)
-            rows["transit_id"].append(index)
-            rows["band"].append(band)
-            rows["time"].append(time)
-            rows["flux"].append(flux)
-            rows["flux_error"].append(0.002)
-            rows["rejected_by_photometry"].append(False)
-    return Table(rows)
+from tests.conftest import make_epoch_table
 
 
 def test_pivot_drops_rejected_and_incomplete_transits(rng: np.random.Generator) -> None:
-    table = _epoch_table(7, rng)
+    table = make_epoch_table(7, rng)
     table["rejected_by_photometry"][0] = True  # G of transit 0
     table.remove_row(5)  # RP of transit 1
     light_curve = light_curve_from_epoch_rows(archive.table_columns(table))
@@ -79,7 +48,7 @@ def test_cli_fetches_and_scores_candidates(
 ) -> None:
     def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
         assert data_release == "Gaia DR3"
-        return {source_id: _epoch_table(source_id, rng) for source_id in source_ids}
+        return {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
 
     monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
@@ -156,7 +125,7 @@ def test_cli_ranks_candidates_against_control_sample(
 
     def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
         # Source 101 has too few epochs to be scored and must be skipped.
-        tables = {source_id: _epoch_table(source_id, rng) for source_id in source_ids}
+        tables = {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
         tables[101] = Table(tables[101][:15])
         return tables
 

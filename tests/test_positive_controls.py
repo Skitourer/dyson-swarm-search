@@ -1,0 +1,125 @@
+"""Tests of the positive-control checks, the reference queries and the download limit."""
+
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+from astropy.table import Table
+
+from dyson_swarm_search import archive, cli
+from dyson_swarm_search.adql import boyajian_star_query, reference_variables_query
+from dyson_swarm_search.config import load_settings
+from dyson_swarm_search.positive_controls import (
+    PREDICTIONS,
+    Prediction,
+    ReferenceClass,
+    class_medians,
+)
+from dyson_swarm_search.variability import VariabilityScore, score_light_curve
+from tests.conftest import make_epoch_table, make_light_curve
+
+EB = ReferenceClass.ECLIPSING_BINARY
+SPOTS = ReferenceClass.ROTATION_MODULATION
+YSO = ReferenceClass.YOUNG_STELLAR_OBJECT
+
+
+def _score(asymmetry: float, dips: float, slope: float, power: float) -> VariabilityScore:
+    return VariabilityScore(1e-3, asymmetry, dips, slope, power)
+
+
+def test_expected_classes_pass_every_prediction() -> None:
+    medians = class_medians(
+        {
+            EB: [_score(-0.4, 0.10, 1.0, 0.9), _score(-0.2, 0.08, 1.1, 0.8)],
+            SPOTS: [_score(0.0, 0.01, 1.2, 0.7), _score(0.05, 0.0, math.nan, 0.6)],
+            YSO: [_score(-0.3, 0.05, 1.7, 0.2)],
+        }
+    )
+    assert all(prediction.outcome(medians) for prediction in PREDICTIONS)
+    assert medians[SPOTS]["dip_color_slope"] == 1.2
+
+
+def test_reversed_ordering_fails_and_missing_class_is_not_available() -> None:
+    prediction = Prediction("test", (EB, "periodicity_power"), (YSO, "periodicity_power"))
+    medians = class_medians({EB: [_score(0, 0, 1, 0.9)], YSO: [_score(0, 0, 1, 0.1)]})
+    assert prediction.outcome(medians) is False
+    assert prediction.outcome(class_medians({EB: [_score(0, 0, 1, 0.9)], YSO: []})) is None
+
+
+def test_statistics_order_simulated_classes_as_predicted(rng: np.random.Generator) -> None:
+    # Fictitious stand-ins: frequent grey dips, a sinusoid, and rare red dips.
+    eclipses = [score_light_curve(make_light_curve(rng, 0.3, 3)) for _ in range(5)]
+    spots = [score_light_curve(make_light_curve(rng, sinusoid_amplitude=0.02)) for _ in range(5)]
+    dust = [score_light_curve(make_light_curve(rng, 0.3, 7, 1.7)) for _ in range(5)]
+    medians = class_medians({EB: eclipses, SPOTS: spots, YSO: dust})
+    assert PREDICTIONS[0].outcome(medians)
+    assert PREDICTIONS[1].outcome(medians)
+    assert PREDICTIONS[4].outcome(medians)
+
+
+def test_reference_queries() -> None:
+    query = reference_variables_query(YSO, "gaiadr3", 50)
+    assert query.startswith("SELECT TOP 50 g.source_id")
+    assert "JOIN gaiadr3.vari_classifier_result AS v" in query
+    assert "v.best_class_name = 'YSO'" in query
+    assert "WHERE" not in reference_variables_query(EB, "gaiadr3", 5)
+    assert "CIRCLE('ICRS', 301.564387, 44.456886, 0.001389)" in boyajian_star_query("gaiadr3")
+    with pytest.raises(ValueError, match="no Gaia variability table"):
+        reference_variables_query(ReferenceClass.BOYAJIAN_STAR, "gaiadr3", 5)
+    with pytest.raises(ValueError, match="positive"):
+        reference_variables_query(EB, "gaiadr3", 0)
+
+
+def test_download_limit_refuses_before_fetching(tmp_path: Path) -> None:
+    def fail_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        raise AssertionError("must not download")
+
+    with pytest.raises(archive.DownloadLimitError, match="exceed the limit of 2"):
+        archive.cached_epoch_photometry([1, 2, 3], "Gaia DR3", tmp_path, fail_fetch, 2)
+    assert archive.cache_size_bytes(tmp_path / "missing") == 0
+
+
+def test_download_limit_setting_is_validated() -> None:
+    assert load_settings({"DSS_MAX_EPOCH_DOWNLOADS": "10"}).max_epoch_downloads == 10
+    assert load_settings({}).max_epoch_downloads == 2000
+    with pytest.raises(ValueError, match="DSS_MAX_EPOCH_DOWNLOADS"):
+        load_settings({"DSS_MAX_EPOCH_DOWNLOADS": "0"})
+
+
+def test_cli_reports_positive_controls(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    class_ids = {"vari_eclipsing_binary": [11, 12], "vari_rotation_modulation": [21]}
+
+    def fake_run(adql: str) -> Table:
+        for table, ids in class_ids.items():
+            if table in adql:
+                return Table({"source_id": ids, "phot_g_mean_mag": [15.0] * len(ids)})
+        if "CIRCLE" in adql:
+            return Table({"source_id": [41], "phot_g_mean_mag": [11.7]})
+        return Table({"source_id": np.array([], dtype=np.int64), "phot_g_mean_mag": []})
+
+    def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        return {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+    monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
+    assert cli.main(["positive-controls", "--per-class", "2"]) == 0
+    output = capsys.readouterr().out
+    assert "young_stellar_object       0  no epoch photometry" in output
+    assert "N/A   young stellar objects are less periodic than eclipsing binaries" in output
+    assert "Cache:" in output
+
+
+def test_cli_refuses_downloads_above_the_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("DSS_MAX_EPOCH_DOWNLOADS", "1")
+    assert cli.main(["fetch-light-curves", "D", "I"]) == 2
+    assert "Refused: 2 light curves" in capsys.readouterr().err

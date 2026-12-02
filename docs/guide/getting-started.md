@@ -18,6 +18,7 @@ Copy `.env.example` to `.env` or set the variables in your shell:
 |---|---|---|
 | `DSS_DATA_DIR` | `data` | Cache folder for query results and light curves |
 | `DSS_GAIA_SCHEMA` | `gaiadr3` | Gaia archive schema; switch to `gaiadr4` once DR4 is public |
+| `DSS_MAX_EPOCH_DOWNLOADS` | `2000` | Most light curves one command may download; it refuses to start beyond |
 
 ## Run
 
@@ -27,6 +28,7 @@ uv run dyson-swarm-search query D I             # Gaia + AllWISE photometry
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I             # variability statistics
 uv run dyson-swarm-search control D I           # p-values against matched stars
+uv run dyson-swarm-search positive-controls     # known variables, expected ordering
 ```
 
 Without labels, `query`, `fetch-light-curves`, `score` and `control` use the candidates whose infrared
@@ -36,3 +38,12 @@ the Parquet files in `DSS_DATA_DIR` instead of the archive.
 !!! note "Gaia DR3"
     In DR3, epoch photometry exists only for sources classified as variable, so most
     candidates return none. That is expected: DR4 publishes it for every source.
+
+## Storage
+
+Light curves are cached as compressed Parquet, a few tens of kilobytes each (estimate): the 300 positive
+controls take a few megabytes, a full control-sample run (7 candidates × 1,000 stars) a few
+hundred. Commands print the cache size and refuse to download more light curves than
+`DSS_MAX_EPOCH_DOWNLOADS`. For larger runs, point `DSS_DATA_DIR` to a data disk, for
+example `DSS_DATA_DIR=D:/dyson-swarm-search-data`. The cache can be deleted at any time:
+everything in it can be downloaded again.
