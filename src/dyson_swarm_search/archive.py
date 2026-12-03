@@ -217,11 +217,14 @@ def read_columns(path: Path) -> Columns:
 
 
 # Reference files for the Mie computation, downloaded once into the cache.
+# Official Gaia DR4 passbands (https://www.cosmos.esa.int/web/gaia/dr4-passbands); the page
+# links the archive over http, the same path is served over https.
 GAIA_PASSBANDS_URL: Final = (
-    "https://www.cosmos.esa.int/documents/29201/4226701/GaiaEDR3_passbands_zeropoints.zip/"
-    "b03ab6ac-8b02-9850-7586-7dd7cdbc84c9"
+    "https://anonftp.cosmos.esa.int/pub/GAIA_PUBLIC_DATA/Gaia_DR4/gaia-dr4-passbands.zip"
 )
-GAIA_PASSBANDS_MEMBER: Final = "GaiaEDR3_passbands_zeropoints_version2/passband.dat"
+GAIA_PASSBANDS_MEMBER: Final = (
+    "gaia-dr4-passbands/GaiaDR4_G_GBP_GRP_Passbands/ExtPhotSystemDR4_v3.5.txt"
+)
 DRAINE_SILICATE_URL: Final = (
     "https://www.astro.princeton.edu/~draine/dust/diel/callindex.out_silD03"
 )

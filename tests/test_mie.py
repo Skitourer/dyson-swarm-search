@@ -133,6 +133,28 @@ def test_parses_passbands_and_drops_undefined_responses() -> None:
     assert len(passbands["G"].response) == 4
 
 
+# Fictitious rows in the layout of the Gaia DR4 file ExtPhotSystemDR4_v3.5.txt: fixed-width
+# columns, responses in E notation, BP and RP both undefined at the blue and red ends.
+UNDEFINED = "99.99"
+DR4_PASSBAND_TEXT = "\n".join(
+    f"{wavelength:7.2f}" + "".join(f"{cell:>16}" for cell in cells)
+    for wavelength, *cells in [
+        (320.0, "1.0000000E-08", "1.0000000E-09", UNDEFINED, UNDEFINED, UNDEFINED, UNDEFINED),
+        (500.0, "6.0000000E-01", "2.0000000E-02", "6.2000000E-01", "3.0E-02", UNDEFINED, UNDEFINED),
+        (700.0, "5.0000000E-01", "2.0E-02", "1.0000000E-03", "1.0E-04", "4.0000000E-01", "2.0E-02"),
+        (1100.0, "4.0000000E-05", "4.0E-06", UNDEFINED, UNDEFINED, "3.6000000E-04", "3.0E-05"),
+    ]
+)
+
+
+def test_parses_passbands_in_the_dr4_layout() -> None:
+    passbands = mie.parse_gaia_passbands(DR4_PASSBAND_TEXT)
+    assert passbands["G"].wavelength_micron.tolist() == [0.32, 0.5, 0.7, 1.1]
+    assert passbands["BP"].wavelength_micron.tolist() == [0.5, 0.7]
+    assert passbands["RP"].wavelength_micron.tolist() == [0.7, 1.1]
+    assert passbands["RP"].response.tolist() == [0.4, 3.6e-4]
+
+
 def test_parses_and_interpolates_refractive_index() -> None:
     wavelengths, indices = mie.parse_draine_refractive_index(DRAINE_TEXT)
     assert wavelengths.tolist() == [0.1, 1.0]
