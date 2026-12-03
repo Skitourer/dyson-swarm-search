@@ -167,11 +167,13 @@ control stars take about twenty minutes.
 2003 astronomical silicate versus their radius ([ADR 0005](../decisions/0005-mie-colour-slope.md)).
 For a dip much shallower than the star, the magnitude drop in a band is proportional to
 Q_ext averaged over the band, weighted by the passband and the stellar photon rate (a
-black body, 3000 and 6000 K by default). Not part of the pre-registered decision rule.
+black body, 3000 and 6000 K by default). The passbands are the official Gaia DR4 ones
+(Evans et al. 2026, A&A; Montegriffo et al. 2026, A&A), since passbands of different
+releases cannot be compared. Not part of the pre-registered decision rule.
 
 | Radius (µm) | 0.01 | 0.1 | 0.32 | 0.46 | 1 | ≥ 1.2 |
 |---|---|---|---|---|---|---|
-| ΔBP/ΔRP (3000 K) | 1.39 | 3.00 | 1.04 | 0.65 | 0.87 | 0.96–0.99 |
+| ΔBP/ΔRP (3000 K) | 1.40 | 3.03 | 1.04 | 0.64 | 0.87 | 0.96–0.99 |
 
 Grains from about 1.2 µm up are grey within 0.05. A single size also crosses 1 near
 0.3 µm and dims RP more than BP around 0.4–1 µm; a size distribution would smooth these
@@ -187,11 +189,11 @@ per decade.
 
 | Largest grains a_max (µm), a_min = 0.005 | 0.01 | 0.1 | 0.25 | 1 | 10 |
 |---|---|---|---|---|---|
-| ΔBP/ΔRP (3000 K) | 1.38 | 2.43 | 2.06 | 1.28 | 1.20 |
+| ΔBP/ΔRP (3000 K) | 1.39 | 2.45 | 2.07 | 1.29 | 1.21 |
 
 | Smallest grains a_min (µm), a_max = 10 | 0.01 | 0.1 | 0.2 | 0.3 | 1 |
 |---|---|---|---|---|---|
-| ΔBP/ΔRP (3000 K) | 1.20 | 1.17 | 1.00 | 0.90 | 0.97 |
+| ΔBP/ΔRP (3000 K) | 1.21 | 1.17 | 1.00 | 0.90 | 0.97 |
 
 With this law, small grains dominate the extinction: the ratio stays above 1.15 as long as
 grains of 0.1 µm or less are present, whatever the largest grains. Without grains below

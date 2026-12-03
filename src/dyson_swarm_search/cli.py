@@ -725,7 +725,8 @@ _MIE_MIN_RADII_MICRON = (0.01, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0)
 # M dwarfs (most candidates) to Sun-like stars; the ratio barely depends on it.
 _MIE_DEFAULT_TEMPERATURES_K = (3000.0, 6000.0)
 # The passbands are tabulated every 1 nm; resampling every 2 nm halves the computing time
-# and changes the ratio by less than 1e-5 over the whole radius grid (checked once).
+# and changes the ratio by less than 2e-5 over the whole radius grid (checked once with
+# the DR4 passbands).
 _MIE_PASSBAND_STEP_MICRON = 0.002
 
 
@@ -734,7 +735,7 @@ def _compute_mie_color_slope(arguments: argparse.Namespace, settings: Settings) 
         archive.cached_reference_text(
             archive.GAIA_PASSBANDS_URL,
             settings.data_dir,
-            "gaia_edr3_passband.dat",
+            "gaia_dr4_passband.dat",
             member=archive.GAIA_PASSBANDS_MEMBER,
         )
     )
@@ -746,7 +747,7 @@ def _compute_mie_color_slope(arguments: argparse.Namespace, settings: Settings) 
     index = mie.interpolated_index(wavelengths, indices)
     bp, rp = (mie.resampled(passbands[name], _MIE_PASSBAND_STEP_MICRON) for name in ("BP", "RP"))
     temperatures = arguments.temperature or list(_MIE_DEFAULT_TEMPERATURES_K)
-    print("Astronomical silicate (Draine 2003), Gaia EDR3 passbands, Delta BP / Delta RP")
+    print("Astronomical silicate (Draine 2003), Gaia DR4 passbands, Delta BP / Delta RP")
     if arguments.size_distribution:
         _print_size_distribution_slopes(index, bp, rp, temperatures, arguments.tolerance)
         return 0

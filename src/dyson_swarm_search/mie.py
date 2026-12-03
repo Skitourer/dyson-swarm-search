@@ -146,15 +146,16 @@ def color_slope(
     )
 
 
-# Column order of passband.dat in the Gaia EDR3 passband release (Riello et al. 2021, A&A
-# 649, A3; VizieR J/A+A/649/A3 ReadMe): wavelength (nm), then response and error for G, BP
-# and RP; 99.99 marks wavelengths outside a band.
+# Column order of the Gaia passband tables, defined for EDR3 (Riello et al. 2021, A&A 649,
+# A3; VizieR J/A+A/649/A3 ReadMe) and kept by the DR4 file ExtPhotSystemDR4_v3.5.txt
+# (Evans et al. 2026, A&A; Montegriffo et al. 2026, A&A): wavelength (nm), then response
+# and error for G, BP and RP; 99.99 marks wavelengths outside a band.
 _PASSBAND_COLUMNS = {"G": 1, "BP": 3, "RP": 5}
 _UNDEFINED_RESPONSE = 99.99
 
 
 def parse_gaia_passbands(text: str) -> dict[str, Passband]:
-    """Read the G, BP and RP passbands from the Gaia EDR3 passband.dat file."""
+    """Read the G, BP and RP passbands from a Gaia passband table (DR4 or EDR3 layout)."""
     table = np.loadtxt(text.splitlines(), dtype=np.float64)
     if table.ndim != 2 or table.shape[1] < 7:
         raise ValueError("passband table must have 7 columns")

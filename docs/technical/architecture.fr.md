@@ -179,12 +179,14 @@ les essaims exclus si le candidat est calme. Sur 20 processeurs, les deux grille
 silicate astronomique de Draine 2003 en fonction de leur rayon ([ADR 0005](../decisions/0005-mie-colour-slope.md)).
 Pour un creux bien moins profond que l'étoile, la baisse en magnitude dans une bande est
 proportionnelle à Q_ext moyenné sur la bande, pondéré par la bande passante et le flux de
-photons de l'étoile (un corps noir, 3000 et 6000 K par défaut). Hors de la règle de
+photons de l'étoile (un corps noir, 3000 et 6000 K par défaut). Les bandes passantes sont
+celles, officielles, de Gaia DR4 (Evans et al. 2026, A&A ; Montegriffo et al. 2026, A&A),
+car des bandes de versions différentes ne sont pas comparables. Hors de la règle de
 décision pré-enregistrée.
 
 | Rayon (µm) | 0,01 | 0,1 | 0,32 | 0,46 | 1 | ≥ 1,2 |
 |---|---|---|---|---|---|---|
-| ΔBP/ΔRP (3000 K) | 1,39 | 3,00 | 1,04 | 0,65 | 0,87 | 0,96–0,99 |
+| ΔBP/ΔRP (3000 K) | 1,40 | 3,03 | 1,04 | 0,64 | 0,87 | 0,96–0,99 |
 
 Les grains à partir d'environ 1,2 µm sont gris à 0,05 près. Une taille unique passe aussi
 par 1 vers 0,3 µm et assombrit davantage RP que BP vers 0,4–1 µm ; une distribution de
@@ -200,11 +202,11 @@ rappelée par Weingartner & Draine 2001, ApJ 548, 296, éq. 1). Les résultats c
 
 | Plus gros grains a_max (µm), a_min = 0,005 | 0,01 | 0,1 | 0,25 | 1 | 10 |
 |---|---|---|---|---|---|
-| ΔBP/ΔRP (3000 K) | 1,38 | 2,43 | 2,06 | 1,28 | 1,20 |
+| ΔBP/ΔRP (3000 K) | 1,39 | 2,45 | 2,07 | 1,29 | 1,21 |
 
 | Plus petits grains a_min (µm), a_max = 10 | 0,01 | 0,1 | 0,2 | 0,3 | 1 |
 |---|---|---|---|---|---|
-| ΔBP/ΔRP (3000 K) | 1,20 | 1,17 | 1,00 | 0,90 | 0,97 |
+| ΔBP/ΔRP (3000 K) | 1,21 | 1,17 | 1,00 | 0,90 | 0,97 |
 
 Avec cette loi, les petits grains dominent l'extinction : le rapport reste au-dessus de 1,15
 tant que des grains de 0,1 µm ou moins sont présents, quels que soient les plus gros. Sans
