@@ -27,3 +27,8 @@ site/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Research note: LaTeX build output and the AASTeX class files, downloaded from the AAS
+paper/build/
+paper/aastex*.cls
+paper/aasjournal*.bst
