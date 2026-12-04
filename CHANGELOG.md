@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.8.0...dyson-swarm-search-v0.9.0) (2026-12-03)
+
+
+### Features
+
+* use the Gaia DR4 passbands in mie-color-slope ([#39](https://github.com/Skitourer/dyson-swarm-search/issues/39)) ([e5ab08d](https://github.com/Skitourer/dyson-swarm-search/commit/e5ab08d54ae36fddd34a892266a9b6986f3cb137))
+
 ## [0.8.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.7.1...dyson-swarm-search-v0.8.0) (2026-12-02)
 
 
