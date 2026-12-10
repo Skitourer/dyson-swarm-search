@@ -14,13 +14,16 @@ is the procedure for that run. Follow it in order; do not skip a step.
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.8.0
+git switch --detach dyson-swarm-search-v0.9.1
 uv sync --all-groups
 ```
 
 Release 0.8.0 adds result files and `negative-control` to the code frozen with
-pre-registration version 2 (release 0.7.1); statistics, thresholds and the decision rule
-are unchanged (see the CHANGELOG).
+pre-registration version 2 (release 0.7.1). Release 0.9.0 only changes the
+`mie-color-slope` command, which the scoring does not use, and release 0.9.1 retries the
+connections the Gaia data server reset, which made step 4 fail repeatedly in the week of
+the DR4 release. Statistics, thresholds and the decision rule are unchanged (see the
+CHANGELOG), and no candidate light curve was fetched before the switch to 0.9.1.
 
 In `.env` (git-ignored):
 
