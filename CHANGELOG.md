@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.9.0...dyson-swarm-search-v0.9.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* retry reset connections and report archive maintenance pages ([#42](https://github.com/Skitourer/dyson-swarm-search/issues/42)) ([e7519df](https://github.com/Skitourer/dyson-swarm-search/commit/e7519dfa36dbc614db40352c6727f0078352b156))
+
 ## [0.9.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.8.0...dyson-swarm-search-v0.9.0) (2026-12-03)
 
 
