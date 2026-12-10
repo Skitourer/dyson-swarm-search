@@ -1,8 +1,12 @@
 """Tests of the polite retries on an overloaded archive, without network or real waits."""
 
+import zipfile
+from typing import Any
+
 import pytest
 
-from dyson_swarm_search.archive import RETRY_DELAYS_SECONDS, with_retries
+from dyson_swarm_search import archive
+from dyson_swarm_search.archive import RETRY_DELAYS_SECONDS, is_transient, with_retries
 
 
 class FlakyArchive:
@@ -39,10 +43,46 @@ def test_other_errors_and_the_last_overload_propagate() -> None:
     assert waits == [1.0, 2.0]
 
 
+class FakeProtocolError(Exception):
+    """Stand-in for urllib3's ProtocolError, which is not an OSError."""
+
+
+def wrapped_reset() -> OSError:
+    """Build a reset as requests reports it: ConnectionResetError inside two wrappers."""
+    reset = ConnectionResetError(10054, "An existing connection was forcibly closed")
+    return OSError(FakeProtocolError("Connection aborted.", reset))
+
+
+def test_reset_connections_are_retried(capsys: pytest.CaptureFixture[str]) -> None:
+    waits: list[float] = []
+    archive_answers = FlakyArchive([ConnectionResetError(10054, "reset"), wrapped_reset()])
+    assert with_retries(archive_answers, sleep=waits.append) == "table"
+    assert waits == list(RETRY_DELAYS_SECONDS[:2])
+    assert "retrying in 60 s" in capsys.readouterr().err
+
+
+def test_transient_errors_are_found_in_causes() -> None:
+    login_failure = OSError("login failed")
+    login_failure.__cause__ = ConnectionResetError(10054, "reset")
+    assert is_transient(login_failure)
+    assert is_transient(wrapped_reset())
+    assert not is_transient(OSError("Error 500: Unable to create connection to database"))
+    assert not is_transient(OSError("404"))
+
+
+def test_maintenance_page_is_an_archive_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    class MaintenanceArchive:
+        def load_data(self, **_: Any) -> None:
+            raise zipfile.BadZipFile("File is not a zip file")
+
+    monkeypatch.setattr(archive, "_gaia_client", MaintenanceArchive)
+    with pytest.raises(archive.ArchiveUnavailableError, match="maintenance"):
+        archive.fetch_gaia_epoch_photometry([1], "Gaia DR4")
+    assert issubclass(archive.ArchiveUnavailableError, OSError)  # so the CLI exits with 3
+
+
 def test_archive_account_logs_in_once(monkeypatch: pytest.MonkeyPatch) -> None:
     from astroquery.gaia import Gaia
-
-    from dyson_swarm_search import archive
 
     logins: list[tuple[str, str]] = []
 
@@ -63,7 +103,7 @@ def test_archive_account_logs_in_once(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_cli_passes_the_configured_account(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from dyson_swarm_search import archive, cli
+    from dyson_swarm_search import cli
 
     accounts: list[tuple[str, str]] = []
 

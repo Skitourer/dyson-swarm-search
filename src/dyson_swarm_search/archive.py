@@ -23,7 +23,7 @@ EpochFetcher = Callable[[list[int], str], dict[int, Table]]
 Columns = dict[str, NDArray[Any]]
 
 # Polite waits before retrying an overloaded archive (HTTP 429 Too Many Requests or a 5xx
-# gateway error): doubling from 30 s, about 15 minutes in total.
+# gateway error) or a reset connection: doubling from 30 s, about 15 minutes in total.
 RETRY_DELAYS_SECONDS: Final = (30.0, 60.0, 120.0, 240.0, 480.0)
 # Account used for archive calls, set once per process by use_gaia_account; None means
 # anonymous access. Module state because astroquery's Gaia client is itself a singleton.
@@ -35,6 +35,10 @@ _OVERLOAD_STATUS = re.compile(r"\b(429|502|503|504)\b")
 
 class DownloadLimitError(RuntimeError):
     """A request would download more light curves than allowed."""
+
+
+class ArchiveUnavailableError(OSError):
+    """The archive answered with something other than the requested data."""
 
 
 def use_gaia_account(user: str, password: str) -> None:
@@ -61,19 +65,39 @@ def with_retries[T](
     delays: Iterable[float] = RETRY_DELAYS_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
 ) -> T:
-    """Return call(), waiting and retrying while the archive reports an overload.
+    """Return call(), waiting and retrying while the archive is overloaded or resets.
 
-    Other errors, and the last overload, propagate unchanged.
+    Other errors, and the last transient one, propagate unchanged.
     """
     for delay in delays:
         try:
             return call()
         except OSError as error:  # requests exceptions derive from OSError
-            if _OVERLOAD_STATUS.search(str(error)) is None:
+            if not is_transient(error):
                 raise
             print(f"Gaia archive busy ({error}); retrying in {delay:.0f} s", file=sys.stderr)
             sleep(delay)
     return call()
+
+
+def is_transient(error: BaseException) -> bool:
+    """Tell whether an archive error is an overload or a reset connection, worth a retry.
+
+    The Gaia data server reset connections at login for days after the DR4 release
+    (WinError 10054); requests and urllib3 wrap that ConnectionResetError in their own
+    exceptions, as an argument or a cause, so the whole chain is searched.
+    """
+    return _OVERLOAD_STATUS.search(str(error)) is not None or _has_connection_error(error, 0)
+
+
+def _has_connection_error(error: object, depth: int) -> bool:
+    """Search an exception, its arguments and its causes for a ConnectionError."""
+    if isinstance(error, ConnectionError):
+        return True
+    if not isinstance(error, BaseException) or depth > 5:
+        return False
+    nested = (*error.args, error.__cause__, error.__context__)
+    return any(_has_connection_error(inner, depth + 1) for inner in nested)
 
 
 def run_gaia_query(adql: str) -> Table:
@@ -103,16 +127,23 @@ def cached_query(adql: str, cache_dir: Path, run: QueryRunner | None = None) -> 
 def fetch_gaia_epoch_photometry(source_ids: list[int], data_release: str) -> dict[int, Table]:
     """Download epoch photometry of the given sources through Gaia DataLink."""
     gaia = _gaia_client()
-    products = with_retries(
-        lambda: gaia.load_data(
-            ids=source_ids,
-            data_release=data_release,
-            retrieval_type="EPOCH_PHOTOMETRY",
-            # The archive refuses the former INDIVIDUAL structure since Gaia DR4.
-            data_structure="DATAMODEL_STANDARD",
-            format="votable",
+    try:
+        products = with_retries(
+            lambda: gaia.load_data(
+                ids=source_ids,
+                data_release=data_release,
+                retrieval_type="EPOCH_PHOTOMETRY",
+                # The archive refuses the former INDIVIDUAL structure since Gaia DR4.
+                data_structure="DATAMODEL_STANDARD",
+                format="votable",
+            )
         )
-    )
+    except zipfile.BadZipFile as error:
+        # During maintenance the data server answers with an HTML page instead of the zip.
+        raise ArchiveUnavailableError(
+            "The Gaia data server sent no data (an HTML page instead of a zip file); "
+            "it may be down for maintenance, retry later"
+        ) from error
     tables: dict[int, Table] = {}
     for product_tables in products.values():
         for votable in cast(list[Any], product_tables):
