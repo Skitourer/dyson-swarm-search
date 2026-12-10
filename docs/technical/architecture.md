@@ -131,8 +131,12 @@ a candidate as robust only if its verdict is identical at the three scales
 their results to timestamped CSV files in `data/results/`, with the code version, Gaia
 schema and time on every row.
 
-When the archive is overloaded (HTTP 429 or a 5xx gateway error), queries and downloads
-are retried after 30, 60, 120, 240 and 480 s before giving up.
+When the archive is overloaded (HTTP 429 or a 5xx gateway error) or resets the
+connection, queries and downloads are retried after 30, 60, 120, 240 and 480 s before
+giving up. Other archive failures, such as an HTTP 500 or the HTML page the data server
+sends during maintenance, are not retried. Every archive failure ends the command with
+exit code 3 and a one-line message, without a traceback; nothing is cached, so the command
+can be rerun later.
 
 ## Injection and recovery
 

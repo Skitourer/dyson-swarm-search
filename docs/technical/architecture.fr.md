@@ -140,8 +140,13 @@ ne déclare un candidat robuste que si son verdict est identique aux trois éche
 enregistrent leurs résultats dans des fichiers CSV horodatés de `data/results/`, avec la
 version du code, le schéma Gaia et l'heure sur chaque ligne.
 
-Quand l'archive est surchargée (HTTP 429 ou erreur de passerelle 5xx), les requêtes et
-téléchargements sont relancés après 30, 60, 120, 240 et 480 s avant d'abandonner.
+Quand l'archive est surchargée (HTTP 429 ou erreur de passerelle 5xx) ou coupe la
+connexion, les requêtes et téléchargements sont relancés après 30, 60, 120, 240 et 480 s
+avant d'abandonner. Les autres échecs de l'archive, comme une erreur HTTP 500 ou la page
+HTML envoyée par le serveur de données pendant une maintenance, ne sont pas relancés. Tout
+échec de l'archive termine la commande avec le code de sortie 3 et un message d'une ligne,
+sans trace d'appels ; rien n'est mis en cache, la commande peut donc être relancée plus
+tard.
 
 ## Injection et récupération
 
