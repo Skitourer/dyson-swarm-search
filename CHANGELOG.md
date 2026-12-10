@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.9.1...dyson-swarm-search-v0.9.2) (2026-12-10)
+
+
+### Documentation
+
+* score with release 0.9.1 ([#44](https://github.com/Skitourer/dyson-swarm-search/issues/44)) ([3e20c7d](https://github.com/Skitourer/dyson-swarm-search/commit/3e20c7d10170b1fd651ba48ea10e0f9df3b8eead))
+
 ## [0.9.1](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.9.0...dyson-swarm-search-v0.9.1) (2026-12-10)
 
 
