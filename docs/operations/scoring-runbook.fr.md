@@ -15,13 +15,17 @@ décrit la procédure de cette exécution. Suivre les étapes dans l'ordre, sans
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.8.0
+git switch --detach dyson-swarm-search-v0.9.1
 uv sync --all-groups
 ```
 
 La release 0.8.0 ajoute les fichiers de résultats et `negative-control` au code figé avec
-la version 2 du pré-enregistrement (release 0.7.1) ; statistiques, seuils et règle de
-décision sont inchangés (voir le CHANGELOG).
+la version 2 du pré-enregistrement (release 0.7.1). La release 0.9.0 ne modifie que la
+commande `mie-color-slope`, que le scoring n'utilise pas, et la release 0.9.1 relance les
+connexions coupées par le serveur de données Gaia, qui ont fait échouer l'étape 4 à
+plusieurs reprises la semaine de la sortie de DR4. Statistiques, seuils et règle de
+décision sont inchangés (voir le CHANGELOG), et aucune courbe de lumière de candidat n'a
+été téléchargée avant le passage à 0.9.1.
 
 Dans `.env` (ignoré par git) :
 
