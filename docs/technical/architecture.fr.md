@@ -140,6 +140,12 @@ ne déclare un candidat robuste que si son verdict est identique aux trois éche
 enregistrent leurs résultats dans des fichiers CSV horodatés de `data/results/`, avec la
 version du code, le schéma Gaia et l'heure sur chaque ligne.
 
+Les courbes de lumière sont demandées une source à la fois, sans requêtes en parallèle,
+comme le conseille l'archive tant que son serveur DataLink est surchargé (Gaia Bulletin
+n° 12, décembre 2026). Chaque courbe est mise en cache dès son arrivée : une relance après
+un échec reprend là où elle s'était arrêtée, et la commande affiche combien de courbes
+ont été téléchargées.
+
 Quand l'archive est surchargée (HTTP 429 ou erreur de passerelle 5xx) ou coupe la
 connexion, les requêtes et téléchargements sont relancés après 30, 60, 120, 240 et 480 s
 avant d'abandonner. Les autres échecs de l'archive, comme une erreur HTTP 500 ou la page

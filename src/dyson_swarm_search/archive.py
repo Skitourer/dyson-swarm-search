@@ -30,6 +30,15 @@ RETRY_DELAYS_SECONDS: Final = (30.0, 60.0, 120.0, 240.0, 480.0)
 _gaia_account: tuple[str, str] | None = None
 _logged_in = False
 
+# Light curves requested per DataLink call. The DataLink server has been under heavy load
+# since Gaia DR4, and the archive advises "to use a single source ID and avoid parallel
+# requests" (Gaia Bulletin #12, December 2026). One source per call also caches each
+# light curve as soon as it arrives, so a failure loses at most the one in progress.
+EPOCH_BATCH_SIZE: Final = 1
+# When stderr is not a terminal (a run log), progress is printed every this many light
+# curves instead of being redrawn in place.
+_PROGRESS_LINE_INTERVAL: Final = 25
+
 _OVERLOAD_STATUS = re.compile(r"\b(429|502|503|504)\b")
 
 
@@ -195,7 +204,8 @@ def cached_epoch_photometry(
     """Return Parquet files of epoch photometry per source, downloading only missing ones.
 
     Refuses to start when more than ``max_downloads`` light curves are missing, so that a
-    mistaken query never turns into a bulk download.
+    mistaken query never turns into a bulk download. Downloads run one batch at a time and
+    each batch is cached at once, so a rerun after a failure resumes where it stopped.
     """
     fetcher = fetch if fetch is not None else fetch_gaia_epoch_photometry
     folder = cache_dir / "epoch_photometry" / data_release.replace(" ", "_").lower()
@@ -208,9 +218,21 @@ def cached_epoch_photometry(
         )
     if missing:
         folder.mkdir(parents=True, exist_ok=True)
-        for source_id, table in fetcher(missing, data_release).items():
-            write_parquet(table, paths[source_id], {"data_release": data_release})
+        for done in range(0, len(missing), EPOCH_BATCH_SIZE):
+            batch = missing[done : done + EPOCH_BATCH_SIZE]
+            for source_id, table in fetcher(batch, data_release).items():
+                write_parquet(table, paths[source_id], {"data_release": data_release})
+            report_progress(done + len(batch), len(missing))
     return {source_id: path for source_id, path in paths.items() if path.exists()}
+
+
+def report_progress(done: int, total: int) -> None:
+    """Show how many light curves were downloaded, redrawn in place on a terminal."""
+    message = f"Light curves downloaded: {done}/{total}"
+    if sys.stderr.isatty():
+        print(f"\r{message}", end="\n" if done == total else "", file=sys.stderr, flush=True)
+    elif done == total or done % _PROGRESS_LINE_INTERVAL == 0:
+        print(message, file=sys.stderr, flush=True)
 
 
 def cache_size_bytes(cache_dir: Path) -> int:
