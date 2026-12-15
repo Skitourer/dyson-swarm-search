@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.9.1...dyson-swarm-search-v0.10.0) (2026-12-15)
+
+
+### Features
+
+* download light curves one source at a time with progress ([#47](https://github.com/Skitourer/dyson-swarm-search/issues/47)) ([2e8e586](https://github.com/Skitourer/dyson-swarm-search/commit/2e8e586463ba52db638ed4c55a3c7d71fe5b31de))
+
+
+### Documentation
+
+* score with release 0.9.1 ([#44](https://github.com/Skitourer/dyson-swarm-search/issues/44)) ([3e20c7d](https://github.com/Skitourer/dyson-swarm-search/commit/3e20c7d10170b1fd651ba48ea10e0f9df3b8eead))
+
 ## [0.9.1](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.9.0...dyson-swarm-search-v0.9.1) (2026-12-10)
 
 
