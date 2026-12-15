@@ -143,7 +143,8 @@ def test_cli_ranks_candidates_against_control_sample(
     def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
         # Source 101 has too few epochs to be scored and must be skipped.
         tables = {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
-        tables[101] = Table(tables[101][:5])
+        if 101 in tables:
+            tables[101] = Table(tables[101][:5])
         return tables
 
     monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))

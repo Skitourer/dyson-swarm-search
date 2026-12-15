@@ -1,9 +1,12 @@
 """Tests of the polite retries on an overloaded archive, without network or real waits."""
 
 import zipfile
+from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
+from astropy.table import Table
 
 from dyson_swarm_search import archive
 from dyson_swarm_search.archive import RETRY_DELAYS_SECONDS, is_transient, with_retries
@@ -116,3 +119,50 @@ def test_cli_passes_the_configured_account(
     assert cli.main(["candidates"]) == 0
     assert accounts == [("fictitious-user", "fictitious-password")]
     capsys.readouterr()
+
+
+def fictitious_light_curve(source_id: int) -> Table:
+    """Return a tiny fictitious light curve for the given source."""
+    return Table({"g_flux": np.array([1.0, 0.98, 1.01]), "source_id": np.full(3, source_id)})
+
+
+def test_light_curves_are_fetched_one_by_one_and_cached_at_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    requests: list[list[int]] = []
+
+    def fetch_until_reset(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        requests.append(source_ids)
+        if source_ids == [3]:
+            raise ConnectionResetError(10054, "reset")
+        return {source_id: fictitious_light_curve(source_id) for source_id in source_ids}
+
+    with pytest.raises(ConnectionResetError):
+        archive.cached_epoch_photometry([1, 2, 3, 4], "Gaia DR4", tmp_path, fetch_until_reset)
+    assert requests == [[1], [2], [3]]  # ESA advice: a single source per request
+    assert len(list(tmp_path.rglob("*.parquet"))) == 2  # cached before the failure
+
+    def fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        requests.append(source_ids)
+        return {source_id: fictitious_light_curve(source_id) for source_id in source_ids}
+
+    paths = archive.cached_epoch_photometry([1, 2, 3, 4], "Gaia DR4", tmp_path, fetch)
+    assert requests[3:] == [[3], [4]]  # the rerun resumes after the cached curves
+    assert sorted(paths) == [1, 2, 3, 4]
+    assert "Light curves downloaded: 2/2" in capsys.readouterr().err
+
+
+def test_progress_is_redrawn_on_a_terminal_and_sparse_in_a_log(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for done in range(1, 51):
+        archive.report_progress(done, 50)
+    log_lines = capsys.readouterr().err.splitlines()
+    assert log_lines == ["Light curves downloaded: 25/50", "Light curves downloaded: 50/50"]
+
+    monkeypatch.setattr("sys.stderr.isatty", lambda: True)
+    archive.report_progress(1, 2)
+    archive.report_progress(2, 2)
+    assert capsys.readouterr().err == (
+        "\rLight curves downloaded: 1/2\rLight curves downloaded: 2/2\n"
+    )

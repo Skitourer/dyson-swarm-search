@@ -131,6 +131,11 @@ a candidate as robust only if its verdict is identical at the three scales
 their results to timestamped CSV files in `data/results/`, with the code version, Gaia
 schema and time on every row.
 
+Light curves are requested one source at a time, without parallel requests, as the
+archive advises while its DataLink server is under heavy load (Gaia Bulletin #12,
+December 2026). Each light curve is cached as soon as it arrives, so a rerun after a
+failure resumes where it stopped, and the command shows how many were downloaded.
+
 When the archive is overloaded (HTTP 429 or a 5xx gateway error) or resets the
 connection, queries and downloads are retried after 30, 60, 120, 240 and 480 s before
 giving up. Other archive failures, such as an HTTP 500 or the HTML page the data server
