@@ -59,6 +59,23 @@ téléchargements sont mis en cache : une seconde exécution lit les fichiers Pa
     statut de chacun. `positive-controls` utilise toujours les variables de Gaia DR3
     prévues par le pré-enregistrement.
 
+## Ellipsoïde SETI
+
+Le second volet ([plan](../technical/seti-ellipsoid-plan.md)) commence par lister les
+étoiles dont la date de croisement de SN 1987A ± 2σ tombe dans une fenêtre de collecte
+de Gaia :
+
+```bash
+DSS_GAIA_SCHEMA=gaiadr4 uv run dyson-swarm-search ellipsoid-targets            # fenêtre DR4
+DSS_GAIA_SCHEMA=gaiadr3 uv run dyson-swarm-search ellipsoid-targets --window dr3
+```
+
+La requête à l'archive garde les parallaxes au-delà de 10σ et les délais dans la
+fenêtre ; les dates de croisement et la règle ± 2σ sont calculées en local. La table est
+écrite dans `DSS_DATA_DIR/results/ellipsoid-targets-<fenêtre>-<heure>.csv`. La requête
+parcourt toute la table `gaia_source` et peut être longue : un compte de l'archive Gaia
+(`DSS_GAIA_USER`) évite la file anonyme.
+
 ## Stockage
 
 Les courbes de lumière sont mises en cache en Parquet compressé, quelques dizaines de kilooctets chacune (estimation) :

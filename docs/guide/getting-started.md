@@ -55,6 +55,22 @@ the Parquet files in `DSS_DATA_DIR` instead of the archive.
     missing in DR4 is reported and not scored; `identifiers` lists the status of each.
     `positive-controls` always uses the Gaia DR3 variables it was pre-registered with.
 
+## SETI ellipsoid
+
+The second strand ([plan](../technical/seti-ellipsoid-plan.md)) starts by listing the
+stars whose SN 1987A crossing date ± 2σ lies inside a Gaia data collection window:
+
+```bash
+DSS_GAIA_SCHEMA=gaiadr4 uv run dyson-swarm-search ellipsoid-targets            # DR4 window
+DSS_GAIA_SCHEMA=gaiadr3 uv run dyson-swarm-search ellipsoid-targets --window dr3
+```
+
+The archive query keeps parallaxes above 10σ and delays inside the window; crossing
+dates and the ± 2σ rule are computed locally. The table goes to
+`DSS_DATA_DIR/results/ellipsoid-targets-<window>-<time>.csv`. The query scans the whole
+`gaia_source` table and may take long: a Gaia archive account (`DSS_GAIA_USER`) avoids
+the anonymous queue.
+
 ## Storage
 
 Light curves are cached as compressed Parquet, a few tens of kilobytes each (estimate): the 300 positive

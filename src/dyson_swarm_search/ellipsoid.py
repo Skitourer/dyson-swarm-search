@@ -37,6 +37,14 @@ GAIA_TIME_ZERO_JD: Final = 2_455_197.5
 DR4_START_GAIA_TIME: Final = 2_456_863.9375 - GAIA_TIME_ZERO_JD
 DR4_END_GAIA_TIME: Final = 2_458_869.416_666_667 - GAIA_TIME_ZERO_JD
 
+# Gaia DR3 data collection: 25 July 2014 10:30 UTC to 28 May 2017 08:44 UTC (Gaia DR3 page,
+# cosmos.esa.int/web/gaia/dr3; the window of Nilipour et al. 2023), as Gaia times.
+DR3_START_GAIA_TIME: Final = DR4_START_GAIA_TIME
+DR3_END_GAIA_TIME: Final = 2_457_901.863_888_889 - GAIA_TIME_ZERO_JD
+
+# Gaia time zero, JD 2455197.5, is the Julian epoch J2010.0.
+GAIA_TIME_ZERO_JULIAN_EPOCH: Final = 2010.0
+
 # 1/parallax is used only above this parallax signal-to-noise ratio: inverting the parallax
 # is not trivial beyond a fractional error of about 20 % (Bailer-Jones 2015, PASP 127, 994);
 # 10 keeps the bias small without a prior (SETI ellipsoid research plan, target selection).
@@ -228,4 +236,11 @@ def delay_window_year(
     return (
         (start_gaia_time - epoch_gaia_time) / DAYS_PER_JULIAN_YEAR,
         (end_gaia_time - epoch_gaia_time) / DAYS_PER_JULIAN_YEAR,
+    )
+
+
+def julian_epoch(gaia_time_day: ArrayLike) -> FloatArray:
+    """Julian epoch (e.g. 2018.58) of Gaia times, for reports."""
+    return GAIA_TIME_ZERO_JULIAN_EPOCH + np.asarray(gaia_time_day, dtype=np.float64) / (
+        DAYS_PER_JULIAN_YEAR
     )

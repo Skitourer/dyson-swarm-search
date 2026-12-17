@@ -1,10 +1,14 @@
+import math
+import re
 from decimal import Decimal, getcontext
+from types import SimpleNamespace
 from typing import cast
 
 import numpy as np
 import pytest
 from astropy.time import Time
 
+from dyson_swarm_search.adql import ellipsoid_targets_query
 from dyson_swarm_search.ellipsoid import (
     DAYS_PER_JULIAN_YEAR,
     DR4_END_GAIA_TIME,
@@ -20,6 +24,7 @@ from dyson_swarm_search.ellipsoid import (
     crossing_delay_year,
     delay_window_year,
     distance_from_parallax_pc,
+    julian_epoch,
     within_window,
 )
 
@@ -174,3 +179,70 @@ def test_source_event_validation() -> None:
         SourceEvent("bad", 0.0, 91.0, 1.0, 0.0, 0.0)
     with pytest.raises(ValueError, match="positive"):
         SourceEvent("bad", 0.0, 0.0, 0.0, 0.0, 0.0)
+
+
+def _separation_deg(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
+    return math.degrees(float(angular_separation_rad(ra1, dec1, ra2, dec2)))
+
+
+def _evaluate_adql(expression: str, ra: float, dec: float, parallax: float) -> float:
+    """Evaluate an ADQL arithmetic expression for one fictitious star (test helper)."""
+    point = re.compile(
+        r"DISTANCE\(POINT\('ICRS', ([^,]+), ([^)]+)\), POINT\('ICRS', ([^,]+), ([^)]+)\)\)"
+    )
+    python = point.sub(r"_separation_deg(\1, \2, \3, \4)", expression)
+    for adql_name, python_name in (
+        ("SQRT", "math.sqrt"),
+        ("COS", "math.cos"),
+        ("RADIANS", "math.radians"),
+    ):
+        python = python.replace(f"{adql_name}(", f"{python_name}(")
+    namespace = {
+        "math": math,
+        "g": SimpleNamespace(ra=ra, dec=dec, parallax=parallax),
+        "_separation_deg": _separation_deg,
+    }
+    return float(eval(python, namespace))  # noqa: S307 - test-only, expression built by our code
+
+
+def test_adql_delay_expression_matches_crossing_delay() -> None:
+    first, last = delay_window_year(SN_1987A)
+    query = ellipsoid_targets_query(SN_1987A, "gaiadr4", first, last)
+    expression = re.search(r"\n       (\(.*\)) AS crossing_delay_year", query)
+    assert expression is not None
+    ra, dec, parallax = 102.35, -57.57, 3.19
+    separation = angular_separation_rad(ra, dec, SN_1987A.ra_deg, SN_1987A.dec_deg)
+    expected = crossing_delay_year(
+        1_000.0 / parallax * LIGHT_YEARS_PER_PARSEC, separation, EVENT_LY
+    )
+    assert _evaluate_adql(expression.group(1), ra, dec, parallax) == pytest.approx(
+        float(expected), rel=1e-12
+    )
+
+
+def test_adql_query_keeps_only_precise_parallaxes_in_the_delay_range() -> None:
+    query = ellipsoid_targets_query(SN_1987A, "gaiadr4", 27.0, 33.0, top=10)
+    assert query.startswith("SELECT TOP 10 g.source_id")
+    assert "FROM gaiadr4.gaia_source AS g" in query
+    assert "g.parallax_over_error >= 10.0" in query
+    assert "BETWEEN 27.0 AND 33.0" in query
+    assert query.endswith("ORDER BY g.source_id")
+
+
+@pytest.mark.parametrize(
+    ("schema", "first", "last", "top", "message"),
+    [
+        ("dr4", 27.0, 33.0, 1, "schema"),
+        ("gaiadr4", 33.0, 27.0, 1, "delay range"),
+        ("gaiadr4", 27.0, 33.0, 0, "top"),
+    ],
+)
+def test_adql_query_rejects_invalid_arguments(
+    schema: str, first: float, last: float, top: int, message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        ellipsoid_targets_query(SN_1987A, schema, first, last, top=top)
+
+
+def test_julian_epoch_of_gaia_time_zero() -> None:
+    assert julian_epoch([0.0, DAYS_PER_JULIAN_YEAR]).tolist() == [2010.0, 2011.0]
