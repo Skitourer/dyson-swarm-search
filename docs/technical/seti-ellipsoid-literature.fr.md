@@ -2,7 +2,7 @@
 
 Étape 1 du [plan de recherche sur l'ellipsoïde SETI](seti-ellipsoid-plan.md) : recenser ce
 qui a été fait avec les schémas de signaux synchronisés et Gaia, et formuler la
-revendication de nouveauté. Les recherches ont été faites le 17 décembre 2026 sur arXiv.
+revendication de nouveauté. Les recherches ont été faites le 17 décembre 2026 sur arXiv et GitHub.
 Chaque référence ci-dessous a été lue dans son texte original (version arXiv) sauf mention
 contraire ; le statut indiqué est la référence de revue qui y figure.
 
@@ -25,6 +25,8 @@ contraire ; le statut indiqué est la référence de revue qui y figure.
 | Davenport et al. 2023 (arXiv:2306.03118) | SN 2023ixf comme nouvel événement de synchronisation ; plus de 100 étoiles à moins de 100 pc proches de son ellipsoïde ; suivi radio | prépublication |
 | Cabrales et al. 2024 (arXiv:2402.11037) | Cibles de l'ellipsoïde de SN 1987A dans la zone de visée continue de TESS : 32 cibles d'incertitude inférieure à 0,5 al ; fenêtres de croisement par Monte-Carlo incluant la distance de la SN ; aucune anomalie | AJ 167, 101 cité par l'utilisateur, non vérifié : arXiv n'indique pas de référence de revue |
 | Gallay, Davenport & Croft 2025 (doi:10.3847/1538-3881/ade4bb ; arXiv:2506.14744) | Ellipsoïde et autres méthodes SETI spatio-temporelles sur les courtiers d'alertes ZTF en temps réel | publié |
+| Shaad & Khan 2026 (Zenodo, doi:10.5281/zenodo.23301789 ; GitHub zabdax/Research_WoW-open) | Positions et vitesses radiales Gaia DR4 de 38 399 sources dans les faisceaux du signal Wow!, confrontées aux ellipsoïdes de six supernovae et huit novae ; aucun émetteur synchronisé ; pas de photométrie par époque. README lu, pas le manuscrit | non évalué par les pairs |
+| jzsalinas/seti-ellipsoid-detector (GitHub) | Logiciel combinant la géométrie de l'ellipsoïde avec des flux d'alertes, l'excès WISE et des archives radio ; aucun résultat publié | logiciel |
 
 ## Ce que les travaux antérieurs laissent ouvert
 
@@ -42,11 +44,12 @@ contraire ; le statut indiqué est la référence de revue qui y figure.
 ## Lacune et revendication de nouveauté
 
 Aucun travail trouvé n'utilise la photométrie par époque de Gaia DR4 pour les cibles
-d'ellipsoïde. Revendication : **la première recherche sur l'ellipsoïde SETI de SN 1987A
+d'ellipsoïde ; le seul test d'ellipsoïde avec Gaia DR4 trouvé (Shaad & Khan 2026) utilise
+l'astrométrie et les vitesses radiales pour un signal radio. Revendication : **la première recherche sur l'ellipsoïde SETI de SN 1987A
 dans la photométrie par époque de Gaia DR4, pour toutes les étoiles dont la date de
 croisement tombe dans la fenêtre de 66 mois, face à des dates placebo et des étoiles
 appariées, avec une limite supérieure étalonnée par injection et recouvrement.** La
-recherche se limite à ce qu'arXiv a renvoyé à la date ci-dessus ; elle n'est pas
+recherche se limite à ce qu'arXiv et GitHub ont renvoyé à la date ci-dessus ; elle n'est pas
 exhaustive.
 
 ## Conséquences pour le projet

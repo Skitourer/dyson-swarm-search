@@ -2,7 +2,7 @@
 
 Step 1 of the [SETI ellipsoid research plan](seti-ellipsoid-plan.md): find what has been
 done with synchronised-signal schemes and Gaia, and state the claim of novelty. Searches
-were made on 17 December 2026 on arXiv. Every reference below was read in its original
+were made on 17 December 2026 on arXiv and GitHub. Every reference below was read in its original
 text (arXiv version) unless stated otherwise; the status given is the journal reference
 listed there.
 
@@ -25,6 +25,8 @@ listed there.
 | Davenport et al. 2023 (arXiv:2306.03118) | SN 2023ixf as a new synchronising event; more than 100 stars within 100 pc near its ellipsoid; radio monitoring | preprint |
 | Cabrales et al. 2024 (arXiv:2402.11037) | SN 1987A ellipsoid targets in the TESS continuous viewing zone: 32 targets with uncertainties below 0.5 ly; Monte Carlo crossing windows including the SN distance; no anomaly | AJ 167, 101 cited by the user, not checked: arXiv lists no journal reference |
 | Gallay, Davenport & Croft 2025 (doi:10.3847/1538-3881/ade4bb; arXiv:2506.14744) | Ellipsoid and other spatio-temporal SETI methods on real-time ZTF alert brokers | published |
+| Shaad & Khan 2026 (Zenodo, doi:10.5281/zenodo.23301789; GitHub zabdax/Research_WoW-open) | Gaia DR4 positions and radial velocities of 38,399 sources in the Wow! signal beams tested against the ellipsoids of six supernovae and eight novae; no synchronised sender; no epoch photometry. README read, not the manuscript | not peer-reviewed |
+| jzsalinas/seti-ellipsoid-detector (GitHub) | Software combining ellipsoid geometry with alert streams, WISE excess and radio archives; no published result | software |
 
 ## What earlier work left open
 
@@ -39,11 +41,11 @@ listed there.
 
 ## Gap and claim of novelty
 
-No work found uses Gaia DR4 epoch photometry for ellipsoid targets. Claim: **the first
+No work found uses Gaia DR4 epoch photometry for ellipsoid targets; the only Gaia DR4 ellipsoid test found (Shaad & Khan 2026) uses astrometry and radial velocities for a radio signal. Claim: **the first
 search of the SN 1987A SETI ellipsoid in Gaia DR4 epoch photometry for all stars with a
 crossing date in the 66-month window, against placebo dates and matched stars, with an
-upper limit calibrated by injection and recovery.** The search is limited to what arXiv
-returned on the date above; it is not exhaustive.
+upper limit calibrated by injection and recovery.** The search is limited to what arXiv and
+GitHub returned on the date above; it is not exhaustive.
 
 ## Consequences for the project
 
