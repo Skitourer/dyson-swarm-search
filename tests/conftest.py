@@ -63,6 +63,32 @@ def make_epoch_table(source_id: int, rng: np.random.Generator) -> Table:
     return Table(columns)
 
 
+def make_dr3_epoch_table(source_id: int, rng: np.random.Generator) -> Table:
+    """Return fictitious Gaia DR3 epoch photometry as DataLink serves it since DR4.
+
+    One row per transit, DR3 column names (Gaia DR3 documentation, section 20.7.1).
+    """
+    light_curve = make_light_curve(rng, dip_depth=0.05, dip_every=4)
+    size = len(light_curve.times_day)
+    return Table(
+        {
+            "transit_id": np.arange(size, dtype=np.int64),
+            "g_transit_time": light_curve.times_day,
+            "g_transit_flux": light_curve.g_flux,
+            "g_transit_flux_error": light_curve.g_flux_error,
+            "bp_obs_time": light_curve.times_day,
+            "bp_flux": light_curve.bp_flux,
+            "rp_obs_time": light_curve.times_day,
+            "rp_flux": light_curve.rp_flux,
+            "variability_flag_g_reject": np.zeros(size, dtype=bool),
+            "variability_flag_bp_reject": np.zeros(size, dtype=bool),
+            "variability_flag_rp_reject": np.zeros(size, dtype=bool),
+            "rejected_by_photometry": np.zeros(size, dtype=bool),
+            "source_id": np.full(size, source_id, dtype=np.int64),
+        }
+    )
+
+
 def make_long_epoch_table(source_id: int, rng: np.random.Generator) -> Table:
     """Return fictitious epoch photometry in the retired INDIVIDUAL structure (long format)."""
     light_curve = make_light_curve(rng, dip_depth=0.05, dip_every=4)

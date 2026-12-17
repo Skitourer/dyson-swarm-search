@@ -12,7 +12,7 @@ from astropy.table import Table
 from dyson_swarm_search import archive, cli
 from dyson_swarm_search.candidates import candidate_by_label
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
-from tests.conftest import make_epoch_table, make_long_epoch_table, star_rows
+from tests.conftest import make_dr3_epoch_table, make_epoch_table, make_long_epoch_table, star_rows
 
 
 def test_standard_structure_drops_rejected_transits(rng: np.random.Generator) -> None:
@@ -24,6 +24,17 @@ def test_standard_structure_drops_rejected_transits(rng: np.random.Generator) ->
     light_curve = light_curve_from_epoch_rows(archive.table_columns(table))
     assert len(light_curve.times_day) == 117
     assert np.all(np.diff(light_curve.times_day) >= 0)
+
+
+def test_dr3_structure_drops_rejected_transits(rng: np.random.Generator) -> None:
+    table = make_dr3_epoch_table(7, rng)
+    table["rejected_by_photometry"][0] = True
+    table["g_transit_flux"][0] = np.nan  # the archive blanks the G flux it rejects
+    table["bp_flux"][1] = np.nan  # BP rejected or unavailable
+    table["variability_flag_g_reject"][2] = True  # variability outlier only: kept
+    light_curve = light_curve_from_epoch_rows(archive.table_columns(table))
+    assert len(light_curve.times_day) == 118
+    assert light_curve.times_day[0] == table["g_transit_time"][2]
 
 
 def test_flatten_splits_per_ccd_flags() -> None:
