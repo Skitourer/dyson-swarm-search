@@ -27,6 +27,7 @@ flowchart LR
 | `verdict` | Pre-registered decision rule and negative control | yes |
 | `adql` | Validated ADQL strings | yes |
 | `ellipsoid` | SETI ellipsoid crossing dates, their uncertainty and the window rule ([plan](seti-ellipsoid-plan.md)); `adql.ellipsoid_targets_query` preselects the stars in the archive | yes |
+| `change_point` | Light-curve change at a crossing date against placebo dates and matched stars; injection of steps, pulses and templates | yes |
 | `config` | Environment variables | reads the environment |
 | `archive` | Gaia TAP and DataLink through astroquery, Parquet cache | network, files |
 | `cli` | Command line | orchestration |
