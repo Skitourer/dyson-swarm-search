@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.10.1...dyson-swarm-search-v0.11.0) (2026-12-17)
+
+
+### Features
+
+* positive controls follow pre-registration version 3 ([#54](https://github.com/Skitourer/dyson-swarm-search/issues/54)) ([f576226](https://github.com/Skitourer/dyson-swarm-search/commit/f576226d1b7efcaf14ced3338bef295aa1772e6f))
+
+
+### Documentation
+
+* pre-registration version 3 revises two positive-control checks ([#53](https://github.com/Skitourer/dyson-swarm-search/issues/53)) ([036d8f9](https://github.com/Skitourer/dyson-swarm-search/commit/036d8f95a495b993ca1467d0f1b047c1486680ab))
+* score with release 0.10.1 ([#51](https://github.com/Skitourer/dyson-swarm-search/issues/51)) ([cfd3bdf](https://github.com/Skitourer/dyson-swarm-search/commit/cfd3bdfc6dea167c9d11772696775adfe9827f44))
+
 ## [0.10.1](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.10.0...dyson-swarm-search-v0.10.1) (2026-12-17)
 
 
