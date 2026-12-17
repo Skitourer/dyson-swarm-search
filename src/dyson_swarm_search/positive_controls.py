@@ -12,7 +12,7 @@ classes, so that it does not rest on a few stars.
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Final
+from typing import Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -47,11 +47,12 @@ ClassScores = Mapping[ReferenceClass, Sequence[VariabilityScore]]
 
 @dataclass(frozen=True, slots=True)
 class Prediction:
-    """Expected ordering of two class medians, and how robustly the data follow it."""
+    """Expected ordering of two class centres, and how robustly the data follow it."""
 
     description: str
     lower: tuple[ReferenceClass, str]
     higher: tuple[ReferenceClass, str]
+    centre: Literal["median", "mean"] = "median"
 
     def support(
         self,
@@ -59,7 +60,7 @@ class Prediction:
         resamples: int = BOOTSTRAP_RESAMPLES,
         seed: int = BOOTSTRAP_SEED,
     ) -> float:
-        """Return the fraction of bootstrap resamples where the lower median is lower.
+        """Return the fraction of bootstrap resamples where the lower centre is lower.
 
         Each class is resampled with replacement; NaN when a class has no defined value.
         """
@@ -68,9 +69,10 @@ class Prediction:
         if len(lower) == 0 or len(higher) == 0:
             return float("nan")
         rng = np.random.default_rng(seed)
-        lower_medians = np.median(rng.choice(lower, size=(resamples, len(lower))), axis=1)
-        higher_medians = np.median(rng.choice(higher, size=(resamples, len(higher))), axis=1)
-        return float(np.mean(lower_medians < higher_medians))
+        centre = np.mean if self.centre == "mean" else np.median
+        lower_centres = centre(rng.choice(lower, size=(resamples, len(lower))), axis=1)
+        higher_centres = centre(rng.choice(higher, size=(resamples, len(higher))), axis=1)
+        return float(np.mean(lower_centres < higher_centres))
 
     def outcome(self, scores: ClassScores) -> bool | None:
         """Return whether the ordering passes the pre-registered criterion, None if untested."""
@@ -84,6 +86,9 @@ EB = ReferenceClass.ECLIPSING_BINARY
 SPOTS = ReferenceClass.ROTATION_MODULATION
 YSO = ReferenceClass.YOUNG_STELLAR_OBJECT
 
+# Pre-registration version 3 withdrew "young stellar objects are less periodic than spotted
+# rotators": the highest periodogram power depends on amplitude and number of transits,
+# which differ too much between these two classes to test periodicity.
 PREDICTIONS: Final = (
     Prediction(
         "eclipses are more dip-dominated than spot modulation",
@@ -94,16 +99,14 @@ PREDICTIONS: Final = (
         "eclipses dim more epochs than spot modulation",
         (SPOTS, "dip_fraction"),
         (EB, "dip_fraction"),
+        # Means, not medians (pre-registration version 3): most eclipsing binaries are never
+        # caught in eclipse by sparse Gaia transits, so both class medians are 0.
+        centre="mean",
     ),
     Prediction(
         "young stellar objects are less periodic than eclipsing binaries",
         (YSO, "periodicity_power"),
         (EB, "periodicity_power"),
-    ),
-    Prediction(
-        "young stellar objects are less periodic than spotted rotators",
-        (YSO, "periodicity_power"),
-        (SPOTS, "periodicity_power"),
     ),
     Prediction(
         "dust dimming of young stellar objects is redder than eclipses",
