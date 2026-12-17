@@ -26,6 +26,7 @@ flowchart LR
 | `injection` | Simulated swarm occultations and detection efficiency | yes |
 | `verdict` | Pre-registered decision rule and negative control | yes |
 | `adql` | Validated ADQL strings | yes |
+| `ellipsoid` | SETI ellipsoid crossing dates and their uncertainty ([plan](seti-ellipsoid-plan.md)) | yes |
 | `config` | Environment variables | reads the environment |
 | `archive` | Gaia TAP and DataLink through astroquery, Parquet cache | network, files |
 | `cli` | Command line | orchestration |
