@@ -61,4 +61,6 @@ exhaustive.
   avant tout nouveau résultat.
 - Nilipour et al. 2023 donnent 51,5 kpc pour SN 1987A dans leur table 1 en citant Panagia
   (1999), dont la valeur est 51,4 ± 1,2 kpc chez Davenport et al. 2022 et Cabrales et al.
-  2024 ; la réplication publie l'effet des deux valeurs.
+  2024. Leur code (version Zenodo v1) utilise 51,4 kpc : 51,5 est donc une coquille ; leur
+  code place aussi SN 1054 à 1,90 kpc (une distance de Bailer-Jones et al. 2021 du pulsar
+  du Crabe), et non aux 1,93 kpc de leur table 1. La réplication suit le code.

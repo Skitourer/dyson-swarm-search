@@ -28,8 +28,9 @@ flowchart LR
 | `adql` | Chaînes ADQL validées | oui |
 | `ellipsoid` | Dates de croisement de l'ellipsoïde SETI, leur incertitude et la règle de fenêtre ([plan](seti-ellipsoid-plan.md)) ; `adql.ellipsoid_targets_query` présélectionne les étoiles dans l'archive | oui |
 | `change_point` | Changement de la courbe de lumière à une date de croisement face aux dates placebo et aux étoiles appariées ; injection de marches, d'impulsions et de gabarits | oui |
+| `replication` | Règle et constantes de Nilipour et al. 2023 pour la réplication DR3 | oui |
 | `config` | Variables d'environnement | lit l'environnement |
-| `archive` | Gaia TAP et DataLink via astroquery, cache Parquet | réseau, fichiers |
+| `archive` | Gaia TAP et DataLink via astroquery, tables VizieR et résolution de noms CDS, cache Parquet | réseau, fichiers |
 | `cli` | Ligne de commande | orchestration |
 
 Les modules purs portent la science et concentrent les tests ; `archive` est testé avec des

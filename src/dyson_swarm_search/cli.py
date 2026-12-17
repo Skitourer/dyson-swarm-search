@@ -17,6 +17,7 @@ from dyson_swarm_search.adql import (
     control_pool_query,
     dr3_neighbourhood_query,
     ellipsoid_targets_query,
+    nilipour_sample_query,
     reference_variables_query,
     sources_with_wise_query,
 )
@@ -42,9 +43,12 @@ from dyson_swarm_search.ellipsoid import (
     DR3_START_GAIA_TIME,
     DR4_END_GAIA_TIME,
     DR4_START_GAIA_TIME,
+    LIGHT_YEARS_PER_PARSEC,
     SN_1987A,
     WINDOW_SIGMAS,
+    angular_separation_rad,
     crossing_dates,
+    crossing_delay_year,
     delay_window_year,
     julian_epoch,
     within_window,
@@ -65,6 +69,14 @@ from dyson_swarm_search.positive_controls import (
     PREDICTIONS,
     ReferenceClass,
     class_medians,
+)
+from dyson_swarm_search.replication import (
+    NILIPOUR_EVENTS,
+    NILIPOUR_TOTAL,
+    NilipourEvent,
+    delay_bounds_year,
+    nilipour_selection,
+    published_source_ids,
 )
 from dyson_swarm_search.results import ControlResult, write_results, write_table
 from dyson_swarm_search.variability import LightCurve, VariabilityScore, score_light_curve
@@ -234,6 +246,12 @@ def _parser() -> argparse.ArgumentParser:
         help="crossing-date uncertainties kept inside the window (pre-registered value: 2)",
     )
     ellipsoid_command.set_defaults(handler=_select_ellipsoid_targets)
+
+    replication = commands.add_parser(
+        "replicate-nilipour",
+        help="redo the 465 Gaia DR3 ellipsoid targets of Nilipour et al. 2023 and compare",
+    )
+    replication.set_defaults(handler=_replicate_nilipour)
     return parser
 
 
@@ -874,3 +892,49 @@ def _select_ellipsoid_targets(arguments: argparse.Namespace, settings: Settings)
     )
     _save_table(header, table, f"ellipsoid-targets-{arguments.window}", settings)
     return 0
+
+
+# VizieR catalogue of Nilipour et al. 2023 (AJ 166, 79), their Table 2.
+_NILIPOUR_CATALOG = "J/AJ/166/79"
+
+
+def _nilipour_targets(event: NilipourEvent, settings: Settings) -> list[int]:
+    """Gaia DR3 ids selected by their rule for one event."""
+    source_event = event.source_event(*archive.resolve_name(event.resolver_name))
+    bounds = delay_bounds_year(source_event)
+    query = nilipour_sample_query(source_event, max(bounds[0], 0.0), bounds[1])
+    rows = archive.read_columns(archive.cached_query(query, settings.data_dir))
+    separation = angular_separation_rad(
+        rows["ra"], rows["dec"], source_event.ra_deg, source_event.dec_deg
+    )
+    delay = crossing_delay_year(
+        np.asarray(rows["r_med_photogeo"], dtype=np.float64) * LIGHT_YEARS_PER_PARSEC,
+        separation,
+        source_event.distance_pc * LIGHT_YEARS_PER_PARSEC,
+    )
+    kept = nilipour_selection(delay, rows["r_lo_photogeo"], rows["r_hi_photogeo"], bounds)
+    return sorted(int(source_id) for source_id in rows["source_id"][kept])
+
+
+def _replicate_nilipour(_arguments: argparse.Namespace, settings: Settings) -> int:
+    if settings.gaia_schema != "gaiadr3":
+        print("replicate-nilipour needs DSS_GAIA_SCHEMA=gaiadr3", file=sys.stderr)
+        return 1
+    published = set(
+        published_source_ids(
+            archive.read_columns(archive.cached_vizier_table(_NILIPOUR_CATALOG, settings.data_dir))
+        ).tolist()
+    )
+    table: list[tuple[str, int]] = []
+    for event in NILIPOUR_EVENTS:
+        ids = _nilipour_targets(event, settings)
+        print(f"{event.label:<9} {len(ids):>4} targets (published {event.published_count})")
+        table.extend((event.label, source_id) for source_id in ids)
+    ours = {source_id for _label, source_id in table}
+    print(
+        f"Total {len(table)} (published {NILIPOUR_TOTAL}); VizieR ellipsoid targets "
+        f"{len(published)}: {len(ours & published)} in both, {len(ours - published)} only "
+        f"here, {len(published - ours)} only published"
+    )
+    _save_table(("event", "source_id"), table, "replicate-nilipour", settings)
+    return 0 if ours == published else 4

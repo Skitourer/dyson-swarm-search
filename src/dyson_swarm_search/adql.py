@@ -275,21 +275,8 @@ def ellipsoid_targets_query(
         raise ValueError("the delay range must be non-negative and increasing")
     if top <= 0:
         raise ValueError("top must be positive")
-    event_ly = event.distance_pc * LIGHT_YEARS_PER_PARSEC
     distance = f"({1000.0 * LIGHT_YEARS_PER_PARSEC!r} / g.parallax)"
-    cosine = (
-        "COS(RADIANS(DISTANCE(POINT('ICRS', g.ra, g.dec), "
-        f"POINT('ICRS', {event.ra_deg!r}, {event.dec_deg!r}))))"
-    )
-    event_star = (
-        f"SQRT({event_ly!r} * {event_ly!r} + {distance} * {distance} "
-        f"- 2.0 * {event_ly!r} * {distance} * {cosine})"
-    )
-    delay = (
-        f"({distance} + ({distance} * {distance} - 2.0 * {event_ly!r} * {distance} * {cosine})"
-        f" / ({event_star} + {event_ly!r}))"
-    )
-    slope = f"(({distance} - {event_ly!r} * {cosine}) / {event_star} + 1.0)"
+    delay, slope = _crossing_delay_expressions(event, distance)
     columns = ",\n       ".join((*_ELLIPSOID_COLUMNS, f"{delay} AS crossing_delay_year"))
     return (
         f"SELECT TOP {top} {columns}\n"
@@ -299,5 +286,59 @@ def ellipsoid_targets_query(
         f"  AND {delay} BETWEEN {min_delay_year!r} AND {max_delay_year!r}\n"
         f"  AND 2.0 * {slope} * {distance} / g.parallax_over_error <= "
         f"{max_delay_year - min_delay_year!r}\n"
+        "ORDER BY g.source_id"
+    )
+
+
+def _crossing_delay_expressions(event: SourceEvent, distance_ly: str) -> tuple[str, str]:
+    """ADQL expressions of the crossing delay and of its derivative d t_x / d d.
+
+    ``distance_ly`` is an ADQL expression of the star distance in light years; the delay
+    is the cancellation-free form of ``ellipsoid.crossing_delay_year``.
+    """
+    event_ly = event.distance_pc * LIGHT_YEARS_PER_PARSEC
+    cosine = (
+        "COS(RADIANS(DISTANCE(POINT('ICRS', g.ra, g.dec), "
+        f"POINT('ICRS', {event.ra_deg!r}, {event.dec_deg!r}))))"
+    )
+    event_star = (
+        f"SQRT({event_ly!r} * {event_ly!r} + {distance_ly} * {distance_ly} "
+        f"- 2.0 * {event_ly!r} * {distance_ly} * {cosine})"
+    )
+    delay = (
+        f"({distance_ly} + ({distance_ly} * {distance_ly} - 2.0 * {event_ly!r} * {distance_ly}"
+        f" * {cosine}) / ({event_star} + {event_ly!r}))"
+    )
+    slope = f"(({distance_ly} - {event_ly!r} * {cosine}) / {event_star} + 1.0)"
+    return delay, slope
+
+
+def nilipour_sample_query(
+    event: SourceEvent, min_delay_year: float, max_delay_year: float, top: int = 3_000_000
+) -> str:
+    """Return the Gaia DR3 sample of Nilipour et al. 2023 restricted to a delay range.
+
+    Their sample (queryGaia.py of their code, Zenodo release v1): variable stars of
+    gaiadr3.vari_summary with epoch photometry, a Gaia variability class and a
+    photogeometric distance r_med_photogeo of Bailer-Jones et al. (2021,
+    external.gaiaedr3_distance). Their selection keeps only delays within the window
+    widened by their tolerance, so this range is a necessary condition and keeps the
+    download small; ``replication.nilipour_selection`` applies their rule locally.
+    """
+    if not 0.0 <= min_delay_year < max_delay_year:
+        raise ValueError("the delay range must be non-negative and increasing")
+    if top <= 0:
+        raise ValueError("top must be positive")
+    distance = f"({LIGHT_YEARS_PER_PARSEC!r} * dist.r_med_photogeo)"
+    delay, _slope = _crossing_delay_expressions(event, distance)
+    return (
+        f"SELECT TOP {top} g.source_id, g.ra, g.dec, dist.r_med_photogeo, dist.r_lo_photogeo,\n"
+        f"       dist.r_hi_photogeo, vclass.best_class_name, {delay} AS crossing_delay_year\n"
+        "FROM gaiadr3.vari_summary AS var\n"
+        "JOIN gaiadr3.gaia_source AS g ON g.source_id = var.source_id\n"
+        "JOIN external.gaiaedr3_distance AS dist ON dist.source_id = var.source_id\n"
+        "JOIN gaiadr3.vari_classifier_result AS vclass ON vclass.source_id = var.source_id\n"
+        "WHERE g.has_epoch_photometry = 'true'\n"
+        f"  AND {delay} BETWEEN {min_delay_year!r} AND {max_delay_year!r}\n"
         "ORDER BY g.source_id"
     )

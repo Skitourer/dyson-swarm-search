@@ -308,3 +308,40 @@ def cached_reference_text(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
     return path.read_text(encoding="utf-8")
+
+
+def resolve_name(name: str) -> tuple[float, float]:
+    """ICRS right ascension and declination (degrees) of a named object (CDS Sesame).
+
+    The resolver Nilipour et al. 2023 used through astropy ``SkyCoord.from_name``.
+    """
+    from astropy.coordinates import SkyCoord  # Deferred like astroquery: rarely needed.
+
+    # astropy's stubs type the coordinates loosely; Any keeps the attribute access simple.
+    coordinates: Any = with_retries(lambda: SkyCoord.from_name(name))
+    return float(coordinates.ra.deg), float(coordinates.dec.deg)
+
+
+def fetch_vizier_table(catalog: str) -> Table:
+    """Return the first table of a VizieR catalogue, every column and row (astroquery)."""
+    from astroquery.vizier import Vizier  # Deferred: importing astroquery is slow.
+
+    def run() -> Table:
+        vizier: Any = Vizier(columns=["**"], row_limit=-1)  # astroquery ships no stubs
+        tables = vizier.get_catalogs(catalog)
+        if len(tables) == 0:
+            raise ArchiveUnavailableError(f"VizieR returned no table for {catalog}")
+        return cast(Table, tables[0])
+
+    return with_retries(run)
+
+
+def cached_vizier_table(
+    catalog: str, cache_dir: Path, fetch: Callable[[str], Table] | None = None
+) -> Path:
+    """Return the Parquet file holding a VizieR table, downloading it only once."""
+    path = cache_dir / "vizier" / f"{catalog.replace('/', '_')}.parquet"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_parquet((fetch if fetch is not None else fetch_vizier_table)(catalog), path, {})
+    return path

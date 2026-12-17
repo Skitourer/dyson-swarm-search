@@ -71,6 +71,16 @@ dates and the ± 2σ rule are computed locally. The table goes to
 `gaia_source` table and may take long: a Gaia archive account (`DSS_GAIA_USER`) avoids
 the anonymous queue.
 
+To check the geometry against the 465 Gaia DR3 targets of Nilipour et al. 2023:
+
+```bash
+DSS_GAIA_SCHEMA=gaiadr3 uv run dyson-swarm-search replicate-nilipour
+```
+
+It resolves the four supernova names with CDS Sesame, downloads their published table
+from VizieR (J/AJ/166/79) once, prints the count per supernova next to the published one
+and the overlap of source ids, and exits with code 4 when the two sets differ.
+
 ## Storage
 
 Light curves are cached as compressed Parquet, a few tens of kilobytes each (estimate): the 300 positive
