@@ -115,8 +115,8 @@ Une pull request par étape :
    règle tels que lus dans leur code (distances photogéométriques de Bailer-Jones et al.
    2021, demi-intervalle de distance utilisé comme erreur en temps, tolérance de 0,1 an,
    noms résolus par CDS Sesame), puis comparaison des identifiants avec la table publiée.
-6. Pré-enregistrement version 1 de ce volet, archivé avant de récupérer la moindre courbe
-   de lumière DR4 d'une cible.
+6. [Pré-enregistrement](seti-ellipsoid-pre-registration.md) version 1 de ce volet,
+   archivé avant de récupérer la moindre courbe de lumière DR4 d'une cible.
 7. Analyse DR4 : SN 1987A pré-enregistrée, les autres événements exploratoires.
 
 ## Pièges

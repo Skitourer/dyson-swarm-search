@@ -108,8 +108,8 @@ One pull request per step:
    in their code (photogeometric distances of Bailer-Jones et al. 2021, half the
    distance interval used as a time error, tolerance 0.1 year, names resolved by CDS
    Sesame), then the source ids compared with the published table.
-6. Pre-registration version 1 of this strand, archived before any DR4 light curve of a
-   target is fetched.
+6. [Pre-registration](seti-ellipsoid-pre-registration.md) version 1 of this strand,
+   archived before any DR4 light curve of a target is fetched.
 7. DR4 analysis: SN 1987A as pre-registered, the other events as exploratory.
 
 ## Pitfalls
