@@ -15,7 +15,7 @@ décrit la procédure de cette exécution. Suivre les étapes dans l'ordre, sans
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.10.1
+git switch --detach dyson-swarm-search-v0.11.0
 uv sync --all-groups
 ```
 
@@ -29,8 +29,11 @@ conseille l'archive tant que son serveur DataLink est surchargé (Gaia Bulletin 
 décembre 2026) ; une relance reprend là où un échec s'est arrêté. La release 0.10.1
 lit les courbes de lumière Gaia DR3 dans la structure que DataLink sert désormais : avec
 0.10.0, l'étape 4 écartait tous les contrôles positifs et tous les tests donnaient N/A.
-Statistiques, seuils et règle de décision sont inchangés (voir le CHANGELOG), et aucune
-courbe de lumière de candidat n'a été téléchargée avant le passage à 0.10.1.
+Avec 0.10.1, deux tests des contrôles positifs ont échoué (fichier de résultats
+`positive-controls-20261217T063601456817Z.csv`) ; la release 0.11.0 implémente la
+version 3 du pré-enregistrement, qui les révise. Statistiques, seuils et règle de décision
+des candidats sont inchangés (voir le CHANGELOG), et aucune courbe de lumière de candidat
+n'a été téléchargée avant le passage à 0.11.0.
 
 Dans `.env` (ignoré par git) :
 
@@ -76,7 +79,7 @@ fichier en cache contient leurs magnitudes AllWISE, obtenues via la correspondan
 uv run --env-file .env dyson-swarm-search positive-controls --per-class 100
 ```
 
-Réussite : chaque ligne de prédiction indique `PASS` (ou `N/A` quand une classe n'a pas de
+Réussite (version 3 du pré-enregistrement, quatre prédictions) : chaque ligne de prédiction indique `PASS` (ou `N/A` quand une classe n'a pas de
 photométrie par époque), et la ligne de l'étoile de Boyajian indique `PASS` ou `N/A`. Un
 `FAIL` arrête l'analyse jusqu'à une révision de la méthode dans une nouvelle version datée
 du pré-enregistrement.
@@ -142,7 +145,8 @@ code, le schéma Gaia et l'heure.
 
 Garder `data/results/*.csv`, `data/logs/run.log` et `data/queries/` (résultats ADQL en
 cache, avec leur requête dans les métadonnées du fichier). Les publier avec les résultats,
-en citant le tag de la release et la version 2 du pré-enregistrement
-([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). Un verdict
+en citant le tag de la release et la version 3 du pré-enregistrement, avec la version 2
+qu'elle révise ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)) et
+l'exécution échouée des contrôles positifs avec 0.10.1. Un verdict
 d'assombrissement gris n'est annoncé que comme cible de suivi, jamais comme une détection
 (pré-enregistrement, Résultats).

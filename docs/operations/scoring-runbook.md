@@ -14,7 +14,7 @@ is the procedure for that run. Follow it in order; do not skip a step.
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.10.1
+git switch --detach dyson-swarm-search-v0.11.0
 uv sync --all-groups
 ```
 
@@ -26,9 +26,11 @@ the DR4 release. Release 0.10.0 downloads light curves one source at a time and 
 each at once, as the archive advises while its DataLink server is under heavy load (Gaia
 Bulletin #12, December 2026); a rerun resumes where a failure stopped. Release 0.10.1
 reads Gaia DR3 light curves in the structure DataLink now serves: on 0.10.0, step 4
-skipped every positive control and all checks read N/A. Statistics, thresholds and the
-decision rule are unchanged (see the CHANGELOG), and no candidate light curve was fetched
-before the switch to 0.10.1.
+skipped every positive control and all checks read N/A. On 0.10.1, two positive-control
+checks failed (result file `positive-controls-20261217T063601456817Z.csv`); release 0.11.0
+implements pre-registration version 3, which revises them. The candidates' statistics,
+thresholds and decision rule are unchanged (see the CHANGELOG), and no candidate light
+curve was fetched before the switch to 0.11.0.
 
 In `.env` (git-ignored):
 
@@ -71,7 +73,7 @@ Another count is a code problem: stop (step 8).
 uv run --env-file .env dyson-swarm-search positive-controls --per-class 100
 ```
 
-Pass: every prediction line reads `PASS` (or `N/A` when a class has no epoch
+Pass (pre-registration version 3, four predictions): every prediction line reads `PASS` (or `N/A` when a class has no epoch
 photometry), and Boyajian's star line reads `PASS` or `N/A`. A `FAIL` stops the analysis
 until the method is revised in a new dated pre-registration version.
 
@@ -129,7 +131,8 @@ the **negative control** line; `robustness` prints the verdicts at tolerance sca
 
 Keep `data/results/*.csv`, `data/logs/run.log` and `data/queries/` (cached ADQL results
 with their queries in the file metadata). Publish them with the results, citing the
-release tag and pre-registration version 2
-([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). A grey-dimming
+release tag and pre-registration version 3, with the version 2 it revises
+([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)) and the failed
+positive-control run of 0.10.1. A grey-dimming
 verdict is announced only as a follow-up target, never as a detection
 (pre-registration, Outcomes).
