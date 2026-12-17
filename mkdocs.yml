@@ -43,6 +43,7 @@ plugins:
             Literature review: Revue de littérature
             SETI ellipsoid plan: Plan ellipsoïde SETI
             SETI ellipsoid literature: Littérature ellipsoïde SETI
+            SETI ellipsoid pre-registration: Pré-enregistrement ellipsoïde SETI
             Architecture: Architecture
             Operations: Exploitation
             Repository settings: Paramètres du dépôt
@@ -69,6 +70,7 @@ nav:
       - Literature review: technical/literature-review.md
       - SETI ellipsoid plan: technical/seti-ellipsoid-plan.md
       - SETI ellipsoid literature: technical/seti-ellipsoid-literature.md
+      - SETI ellipsoid pre-registration: technical/seti-ellipsoid-pre-registration.md
       - Architecture: technical/architecture.md
   - Operations:
       - Scoring runbook: operations/scoring-runbook.md
