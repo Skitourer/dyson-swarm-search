@@ -75,9 +75,13 @@ counted in the pre-registered statistics.
 ## Signature and controls
 
 The `change_point` module compares the light curve before and after the crossing date:
-median flux, robust scatter, dip fraction and colour, and, for periodic stars, the
-periodogram peak as in Nilipour et al. (2023, section 6). Statistics, thresholds and the
-ranking rule are frozen in the strand's pre-registration, not here.
+mean flux, robust scatter, dip fraction, mean colour and periodogram peak power, the last
+as in Nilipour et al. (2023, section 6). Levels use means: a split away from a step mixes
+the two levels, so the change peaks at the true date, whereas the median of a mostly
+stepped half jumps to the full step. As the crossing date is uncertain, a window's
+statistic is the largest change over every split within ± 2σ; placebo windows of the same
+width get the same treatment and share no split with the crossing window. Statistics,
+thresholds and the ranking rule are frozen in the strand's pre-registration, not here.
 
 - **Placebo dates**: the same statistic at dates of the same star outside the crossing
   window; the target's value is ranked among them.

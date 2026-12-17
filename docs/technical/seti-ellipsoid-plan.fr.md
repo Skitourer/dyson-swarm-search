@@ -78,10 +78,15 @@ ils n'entrent pas dans les statistiques pré-enregistrées.
 ## Signature et contrôles
 
 Le module `change_point` compare la courbe de lumière avant et après la date de
-croisement : flux médian, dispersion robuste, fraction de creux et couleur, et, pour les
-étoiles périodiques, le pic du périodogramme comme Nilipour et al. (2023, section 6). Les
-statistiques, les seuils et la règle de classement sont figés dans le pré-enregistrement
-du volet, pas ici.
+croisement : flux moyen, dispersion robuste, fraction de creux, couleur moyenne et
+puissance du pic du périodogramme, ce dernier comme Nilipour et al. (2023, section 6). Les
+niveaux utilisent des moyennes : un découpage éloigné d'une marche mélange les deux
+niveaux, si bien que le changement culmine à la vraie date, alors que la médiane d'une
+moitié majoritairement décalée saute à la marche entière. La date de croisement étant
+incertaine, la statistique d'une fenêtre est le plus grand changement sur tous les
+découpages à ± 2σ ; les fenêtres placebo de même largeur sont traitées de même et ne
+partagent aucun découpage avec la fenêtre de croisement. Les statistiques, les seuils et
+la règle de classement sont figés dans le pré-enregistrement du volet, pas ici.
 
 - **Dates placebo** : la même statistique à des dates de la même étoile hors de la
   fenêtre de croisement ; la valeur de la cible est classée parmi elles.
