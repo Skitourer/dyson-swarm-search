@@ -10,6 +10,11 @@ from dyson_swarm_search.control_sample import (
     MatchTolerance,
     StarProperties,
 )
+from dyson_swarm_search.ellipsoid import (
+    LIGHT_YEARS_PER_PARSEC,
+    MINIMUM_PARALLAX_OVER_ERROR,
+    SourceEvent,
+)
 from dyson_swarm_search.positive_controls import (
     BOYAJIAN_STAR_DEC_DEG,
     BOYAJIAN_STAR_RA_DEG,
@@ -229,4 +234,70 @@ def boyajian_star_query(schema: str) -> str:
         f"{BOYAJIAN_STAR_DEC_DEG:.6f}, {_NAMED_STAR_RADIUS_DEG:.6f}))\n"
         "  AND g.phot_g_mean_mag BETWEEN 11.0 AND 12.5\n"
         "ORDER BY g.phot_g_mean_mag"
+    )
+
+
+_ELLIPSOID_COLUMNS = (
+    "g.source_id",
+    "g.ra",
+    "g.dec",
+    "g.parallax",
+    "g.parallax_error",
+    "g.parallax_over_error",
+    "g.ruwe",
+    "g.phot_g_mean_mag",
+    "g.bp_rp",
+    "g.phot_g_n_obs",
+    "g.ecl_lat",
+)
+
+
+def ellipsoid_targets_query(
+    event: SourceEvent,
+    schema: str,
+    min_delay_year: float,
+    max_delay_year: float,
+    top: int = 500_000,
+) -> str:
+    """Return a query for stars whose crossing delay of an event's SETI ellipsoid is in range.
+
+    The delay t_x = d + (d^2 - 2 D d cos theta) / (d1 + D) is the exact, cancellation-free
+    form of ``ellipsoid.crossing_delay_year`` (light years, d = 1/parallax). Two necessary
+    conditions keep the result small; ``ellipsoid.within_window`` then applies the exact
+    +/- 2 sigma rule locally:
+
+    - parallax over error of at least 10, the condition for using 1/parallax;
+    - 2 sigma from the star distance alone, (dt/dd) d / (parallax over error), at most the
+      window length (the exact rule needs 4 sigma within it, so no target is lost).
+    """
+    checked_schema = _checked_schema(schema)
+    if not 0.0 <= min_delay_year < max_delay_year:
+        raise ValueError("the delay range must be non-negative and increasing")
+    if top <= 0:
+        raise ValueError("top must be positive")
+    event_ly = event.distance_pc * LIGHT_YEARS_PER_PARSEC
+    distance = f"({1000.0 * LIGHT_YEARS_PER_PARSEC!r} / g.parallax)"
+    cosine = (
+        "COS(RADIANS(DISTANCE(POINT('ICRS', g.ra, g.dec), "
+        f"POINT('ICRS', {event.ra_deg!r}, {event.dec_deg!r}))))"
+    )
+    event_star = (
+        f"SQRT({event_ly!r} * {event_ly!r} + {distance} * {distance} "
+        f"- 2.0 * {event_ly!r} * {distance} * {cosine})"
+    )
+    delay = (
+        f"({distance} + ({distance} * {distance} - 2.0 * {event_ly!r} * {distance} * {cosine})"
+        f" / ({event_star} + {event_ly!r}))"
+    )
+    slope = f"(({distance} - {event_ly!r} * {cosine}) / {event_star} + 1.0)"
+    columns = ",\n       ".join((*_ELLIPSOID_COLUMNS, f"{delay} AS crossing_delay_year"))
+    return (
+        f"SELECT TOP {top} {columns}\n"
+        f"FROM {checked_schema}.gaia_source AS g\n"
+        f"WHERE g.parallax_over_error >= {MINIMUM_PARALLAX_OVER_ERROR!r}\n"
+        f"  AND g.parallax > 0\n"
+        f"  AND {delay} BETWEEN {min_delay_year!r} AND {max_delay_year!r}\n"
+        f"  AND 2.0 * {slope} * {distance} / g.parallax_over_error <= "
+        f"{max_delay_year - min_delay_year!r}\n"
+        "ORDER BY g.source_id"
     )

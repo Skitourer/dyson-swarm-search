@@ -16,6 +16,7 @@ from dyson_swarm_search.adql import (
     boyajian_star_query,
     control_pool_query,
     dr3_neighbourhood_query,
+    ellipsoid_targets_query,
     reference_variables_query,
     sources_with_wise_query,
 )
@@ -34,6 +35,19 @@ from dyson_swarm_search.control_sample import (
     select_control_sample,
     star_properties,
     swarm_like_p_values,
+)
+from dyson_swarm_search.ellipsoid import (
+    DAYS_PER_JULIAN_YEAR,
+    DR3_END_GAIA_TIME,
+    DR3_START_GAIA_TIME,
+    DR4_END_GAIA_TIME,
+    DR4_START_GAIA_TIME,
+    SN_1987A,
+    WINDOW_SIGMAS,
+    crossing_dates,
+    delay_window_year,
+    julian_epoch,
+    within_window,
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
 from dyson_swarm_search.identifiers import IdentifierMatch, match_identifiers
@@ -70,6 +84,11 @@ _STATISTICS_HEADER = "excess_var  asymmetry  dip_frac  color_slope  period_power
 # (Suazo et al. 2024, MNRAS 531, 695) and element sizes from tiny to larger than the star.
 _COVERING_FRACTIONS = (0.001, 0.003, 0.01, 0.03, 0.1, 0.3)
 _ELEMENT_AREA_RATIOS = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)
+# Data collection windows of the Gaia releases whose epoch photometry is searched.
+_WINDOWS = {
+    "dr3": (DR3_START_GAIA_TIME, DR3_END_GAIA_TIME),
+    "dr4": (DR4_START_GAIA_TIME, DR4_END_GAIA_TIME),
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -197,6 +216,24 @@ def _parser() -> argparse.ArgumentParser:
         help="power-law grain sizes (MRN, dn/da ~ a^-3.5) instead of a single size",
     )
     mie_command.set_defaults(handler=_compute_mie_color_slope)
+
+    ellipsoid_command = commands.add_parser(
+        "ellipsoid-targets",
+        help="stars whose SN 1987A SETI ellipsoid crossing date lies in a Gaia window",
+    )
+    ellipsoid_command.add_argument(
+        "--window",
+        choices=sorted(_WINDOWS),
+        default="dr4",
+        help="Gaia data collection window the crossing date +/- sigmas must fit in",
+    )
+    ellipsoid_command.add_argument(
+        "--sigmas",
+        type=_positive_float,
+        default=WINDOW_SIGMAS,
+        help="crossing-date uncertainties kept inside the window (pre-registered value: 2)",
+    )
+    ellipsoid_command.set_defaults(handler=_select_ellipsoid_targets)
     return parser
 
 
@@ -791,3 +828,49 @@ def _print_slope_row(label: str, slopes: Sequence[float], tolerance: float | Non
     grey = tolerance is not None and all(abs(slope - 1) <= tolerance for slope in slopes)
     cells = "  ".join(f"{slope:<9.3f}" for slope in slopes)
     print(f"{label}  {cells}{'  grey' if grey else ''}")
+
+
+def _select_ellipsoid_targets(arguments: argparse.Namespace, settings: Settings) -> int:
+    start, end = _WINDOWS[arguments.window]
+    first_delay, last_delay = delay_window_year(SN_1987A, start, end)
+    query = ellipsoid_targets_query(SN_1987A, settings.gaia_schema, first_delay, last_delay)
+    rows = archive.read_columns(archive.cached_query(query, settings.data_dir))
+    dates = crossing_dates(
+        rows["ra"], rows["dec"], rows["parallax"], rows["parallax_error"], SN_1987A
+    )
+    kept = within_window(dates, start, end, arguments.sigmas)
+    epochs = julian_epoch(dates.gaia_time_day)
+    uncertainties_year = dates.uncertainty_day / DAYS_PER_JULIAN_YEAR
+    table = [
+        (
+            int(rows["source_id"][index]),
+            f"{rows['ra'][index]:.6f}",
+            f"{rows['dec'][index]:.6f}",
+            f"{rows['parallax'][index]:.4f}",
+            f"{rows['parallax_error'][index]:.4f}",
+            f"{rows['phot_g_mean_mag'][index]:.3f}",
+            f"{dates.gaia_time_day[index]:.2f}",
+            f"{dates.uncertainty_day[index]:.2f}",
+            f"{epochs[index]:.3f}",
+            f"{uncertainties_year[index]:.3f}",
+        )
+        for index in np.flatnonzero(kept)
+    ]
+    print(
+        f"{len(rows['source_id'])} stars cross the {SN_1987A.name} ellipsoid during Gaia "
+        f"{arguments.window.upper()}; {len(table)} keep +/- {arguments.sigmas:g} sigma inside"
+    )
+    header = (
+        "source_id",
+        "ra",
+        "dec",
+        "parallax",
+        "parallax_error",
+        "phot_g_mean_mag",
+        "crossing_gaia_time",
+        "crossing_uncertainty_day",
+        "crossing_julian_epoch",
+        "crossing_uncertainty_year",
+    )
+    _save_table(header, table, f"ellipsoid-targets-{arguments.window}", settings)
+    return 0

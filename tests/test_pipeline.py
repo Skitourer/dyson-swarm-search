@@ -11,6 +11,12 @@ from astropy.table import Table
 
 from dyson_swarm_search import archive, cli
 from dyson_swarm_search.candidates import candidate_by_label
+from dyson_swarm_search.ellipsoid import (
+    LIGHT_YEARS_PER_PARSEC,
+    SN_1987A,
+    angular_separation_rad,
+    crossing_delay_year,
+)
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
 from tests.conftest import make_dr3_epoch_table, make_epoch_table, make_long_epoch_table, star_rows
 
@@ -292,3 +298,52 @@ def test_cli_negative_control_never_fetches_the_candidate(
     assert exit_code == (0 if lines[1].endswith("PASS") else 1)
     saved = Path(lines[2].removeprefix("Results saved to ")).read_text(encoding="utf-8")
     assert saved.splitlines()[0].startswith("label,source_id,control_count,false_positive_rate")
+
+
+def _parallax_for_delay(delay_year: float, ra: float, dec: float) -> float:
+    """Parallax (mas) putting a fictitious star at a given SN 1987A crossing delay."""
+    separation = angular_separation_rad(ra, dec, SN_1987A.ra_deg, SN_1987A.dec_deg)
+    event_ly = SN_1987A.distance_pc * LIGHT_YEARS_PER_PARSEC
+    low, high = 1.0, 100_000.0
+    for _ in range(200):
+        middle = (low + high) / 2
+        if crossing_delay_year(middle, separation, event_ly) < delay_year:
+            low = middle
+        else:
+            high = middle
+    return 1_000.0 * LIGHT_YEARS_PER_PARSEC / low
+
+
+def test_cli_selects_ellipsoid_targets_inside_the_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    parallax = _parallax_for_delay(30.0, 100.0, -50.0)
+    queries: list[str] = []
+
+    def fake_run(adql: str) -> Table:
+        queries.append(adql)
+        return Table(
+            {
+                "source_id": [11, 22],
+                "ra": [100.0, 100.0],
+                "dec": [-50.0, -50.0],
+                "parallax": [parallax, parallax],
+                "parallax_error": [parallax / 1_000.0, parallax / 10.0],
+                "phot_g_mean_mag": [12.0, 13.0],
+            }
+        )
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("DSS_GAIA_SCHEMA", "gaiadr4")
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+    assert cli.main(["ellipsoid-targets"]) == 0
+    assert "FROM gaiadr4.gaia_source" in queries[0]
+    assert "2 stars cross the SN 1987A ellipsoid during Gaia DR4; 1 keep" in (
+        capsys.readouterr().out
+    )
+    (saved,) = (tmp_path / "results").glob("ellipsoid-targets-dr4-*.csv")
+    lines = saved.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    assert lines[1].startswith("11,")
+    epoch = float(lines[1].split(",")[8])
+    assert epoch == pytest.approx(1987.146 + 30.0, abs=0.01)

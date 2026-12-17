@@ -26,7 +26,7 @@ flowchart LR
 | `injection` | Occultations d'essaim simulées et efficacité de détection | oui |
 | `verdict` | Règle de décision pré-enregistrée et témoin négatif | oui |
 | `adql` | Chaînes ADQL validées | oui |
-| `ellipsoid` | Dates de croisement de l'ellipsoïde SETI et leur incertitude ([plan](seti-ellipsoid-plan.md)) | oui |
+| `ellipsoid` | Dates de croisement de l'ellipsoïde SETI, leur incertitude et la règle de fenêtre ([plan](seti-ellipsoid-plan.md)) ; `adql.ellipsoid_targets_query` présélectionne les étoiles dans l'archive | oui |
 | `config` | Variables d'environnement | lit l'environnement |
 | `archive` | Gaia TAP et DataLink via astroquery, cache Parquet | réseau, fichiers |
 | `cli` | Ligne de commande | orchestration |
