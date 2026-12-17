@@ -15,7 +15,7 @@ décrit la procédure de cette exécution. Suivre les étapes dans l'ordre, sans
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.10.0
+git switch --detach dyson-swarm-search-v0.10.1
 uv sync --all-groups
 ```
 
@@ -26,9 +26,11 @@ connexions coupées par le serveur de données Gaia, qui ont fait échouer l'ét
 plusieurs reprises la semaine de la sortie de DR4. La release 0.10.0 télécharge les
 courbes de lumière une source à la fois et met chacune en cache aussitôt, comme le
 conseille l'archive tant que son serveur DataLink est surchargé (Gaia Bulletin n° 12,
-décembre 2026) ; une relance reprend là où un échec s'est arrêté. Statistiques, seuils et
-règle de décision sont inchangés (voir le CHANGELOG), et aucune courbe de lumière de
-candidat n'a été téléchargée avant le passage à 0.10.0.
+décembre 2026) ; une relance reprend là où un échec s'est arrêté. La release 0.10.1
+lit les courbes de lumière Gaia DR3 dans la structure que DataLink sert désormais : avec
+0.10.0, l'étape 4 écartait tous les contrôles positifs et tous les tests donnaient N/A.
+Statistiques, seuils et règle de décision sont inchangés (voir le CHANGELOG), et aucune
+courbe de lumière de candidat n'a été téléchargée avant le passage à 0.10.1.
 
 Dans `.env` (ignoré par git) :
 
