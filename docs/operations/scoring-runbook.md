@@ -14,7 +14,7 @@ is the procedure for that run. Follow it in order; do not skip a step.
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.10.0
+git switch --detach dyson-swarm-search-v0.10.1
 uv sync --all-groups
 ```
 
@@ -24,9 +24,11 @@ pre-registration version 2 (release 0.7.1). Release 0.9.0 only changes the
 connections the Gaia data server reset, which made step 4 fail repeatedly in the week of
 the DR4 release. Release 0.10.0 downloads light curves one source at a time and caches
 each at once, as the archive advises while its DataLink server is under heavy load (Gaia
-Bulletin #12, December 2026); a rerun resumes where a failure stopped. Statistics,
-thresholds and the decision rule are unchanged (see the CHANGELOG), and no candidate
-light curve was fetched before the switch to 0.10.0.
+Bulletin #12, December 2026); a rerun resumes where a failure stopped. Release 0.10.1
+reads Gaia DR3 light curves in the structure DataLink now serves: on 0.10.0, step 4
+skipped every positive control and all checks read N/A. Statistics, thresholds and the
+decision rule are unchanged (see the CHANGELOG), and no candidate light curve was fetched
+before the switch to 0.10.1.
 
 In `.env` (git-ignored):
 
