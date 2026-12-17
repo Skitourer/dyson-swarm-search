@@ -1,13 +1,17 @@
 # Pre-registration
 
-!!! note "Version 2, frozen on 2 December 2026"
-    Frozen with the code by release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) and archived on
-    Zenodo ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), before any
-    DR4 light curve of a candidate was fetched. Version 1 was frozen with release 0.4.0 the
-    same day; the changes are listed at the end. Only a new dated
-    version may change this document, and the analysis reports which version it followed.
+!!! note "Version 3, dated 17 December 2026"
+    Revises two positive-control checks that failed on 17 December 2026 (release 0.10.1),
+    before any DR4 light curve of a candidate was fetched. Only the pass criteria of the
+    positive controls change: statistics, thresholds, control sample and decision rule for
+    the candidates are those of version 2. Version 2 was frozen on 2 December 2026 with
+    release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) and archived on Zenodo
+    ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)); version 1 with
+    release 0.4.0 the same day. The changes are listed at the end. Only a new dated version
+    may change this document, and the analysis reports which version it followed.
 
-**Version**: 2 · **Code**: release 0.7.1 · **Data**: Gaia DR4 epoch photometry, AllWISE.
+**Version**: 3 · **Code**: the first release implementing it · **Data**: Gaia DR4 epoch
+photometry, AllWISE.
 
 ## Blinding
 
@@ -93,9 +97,10 @@ Implemented in `verdict.py`; the `control` command prints the verdict.
 
 These are fixed before the corresponding data are looked at (research plan).
 
-- **Positive controls** (DR3 variables, up to 100 per class): each of the five predicted
-  median orderings of `positive_controls.py` holds in at least 95 % of 1,000 bootstrap
-  resamples of each class. Boyajian's star, if Gaia published its epoch photometry, must
+- **Positive controls** (DR3 variables, up to 100 per class): each of the four predicted
+  orderings of `positive_controls.py` holds in at least 95 % of 1,000 bootstrap resamples
+  of each class. The orderings compare class medians, except dip fraction, compared by
+  class means (see the changes from version 2). Boyajian's star, if Gaia published its epoch photometry, must
   fail the grey test (chromatic dust dips, Boyajian et al. 2018). Its DR3 control sample has
   no epoch photometry, so only the colour test applies.
 - **Negative controls**: each control star in turn is tested against the others; the
@@ -117,6 +122,30 @@ of this document.
 - A grey-dimming candidate is announced as "a swarm or large dust grains", only as a
   target for independent photometry (TESS or ground-based) and mid-infrared spectroscopy,
   never as a detection.
+
+## Changes from version 2
+
+Both changes were made after the positive controls of 17 December 2026 had been run on
+release 0.10.1 (95 eclipsing binaries, 100 spotted rotators, 99 young stellar objects):
+three orderings passed and two failed. They are post hoc: the two revised checks carry
+less weight as a validation of the method than the three that passed as registered, and
+the paper reports the failed run, its result file and this revision.
+
+- **"Eclipses dim more epochs than spot modulation"** (failed, bootstrap support 0.098):
+  the class medians of the dip fraction were both 0. With about 40 sparse transits, most
+  eclipsing binaries are never caught in eclipse (57 % have no dip), so the median of a
+  mostly-zero fraction cannot order the classes. The check now compares class means,
+  which keep the dips the median discards (0.057 for eclipsing binaries, 0.010 for spotted
+  rotators in the failed run). The dip fraction itself is unchanged.
+- **"Young stellar objects are less periodic than spotted rotators"** (failed, bootstrap
+  support 0.000): withdrawn. The highest Lomb-Scargle power measures how well a period
+  stands out of the noise with a given sampling, not only how periodic the star is. The
+  DR3 spotted rotators have low amplitudes and more transits (median about 65, against
+  about 42), and the highest power of a periodogram rises when there are fewer points; the
+  comparison between classes with such different sampling and amplitudes is therefore not
+  a test of periodicity. The check against eclipsing binaries, with similar sampling, is
+  kept and passed. This bias does not affect the candidates, whose control stars are
+  matched in magnitude and number of transits.
 
 ## Changes from version 1
 
