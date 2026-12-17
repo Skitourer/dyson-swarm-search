@@ -17,7 +17,7 @@ from dyson_swarm_search.positive_controls import (
     class_medians,
 )
 from dyson_swarm_search.variability import VariabilityScore, score_light_curve
-from tests.conftest import make_epoch_table, make_light_curve
+from tests.conftest import make_dr3_epoch_table, make_light_curve
 
 EB = ReferenceClass.ECLIPSING_BINARY
 SPOTS = ReferenceClass.ROTATION_MODULATION
@@ -120,7 +120,7 @@ def test_cli_reports_positive_controls(
 
     def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
         releases.add(data_release)
-        return {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
+        return {source_id: make_dr3_epoch_table(source_id, rng) for source_id in source_ids}
 
     monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
     # Pre-registered on DR3 variables: the configured DR4 schema must not apply.

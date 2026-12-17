@@ -2,9 +2,10 @@
 
 Gaia DataLink serves the ``EPOCH_PHOTOMETRY`` product in the ``DATAMODEL_STANDARD``
 structure: one row per transit with G, BP and RP side by side (Gaia DR4 documentation,
-release 1.0, section 25.12.1). Light curves cached earlier came in the retired
-``INDIVIDUAL`` structure: one row per band and transit (Gaia DR3 documentation, section
-20.7.1). Both are read.
+release 1.0, section 25.12.1). Gaia DR3 light curves come in the same structure but with
+the DR3 column names (Gaia DR3 documentation, section 20.7.1). Light curves cached earlier
+came in the retired ``INDIVIDUAL`` structure: one row per band and transit (same DR3
+section). All three are read.
 """
 
 from collections.abc import Mapping
@@ -35,6 +36,16 @@ WIDE_FORMAT_COLUMNS = (
     "rp_flux",
 )
 
+DR3_FORMAT_COLUMNS = (
+    "transit_id",
+    "g_transit_time",
+    "g_transit_flux",
+    "g_transit_flux_error",
+    "bp_flux",
+    "rp_flux",
+    "rejected_by_photometry",
+)
+
 # phot_ccd_proc_flags holds one short per CCD in the order SM, AF1-9, BP, RP (Gaia DR4
 # documentation, release 1.0, section 25.12.1). The cache stores it as one column per CCD.
 CCD_FLAG_COLUMN: Final = "phot_ccd_proc_flags_{index}"
@@ -54,6 +65,8 @@ def light_curve_from_epoch_rows(columns: Mapping[str, ArrayLike]) -> LightCurve:
     """
     if "band" in columns:
         return _light_curve_from_long_rows(columns)
+    if "g_transit_time" in columns:
+        return _light_curve_from_dr3_rows(columns)
     return _light_curve_from_wide_rows(columns)
 
 
@@ -81,6 +94,34 @@ def _light_curve_from_wide_rows(columns: Mapping[str, ArrayLike]) -> LightCurve:
         times_day=np.asarray(columns["g_obs_time"], dtype=np.float64)[usable][order],
         g_flux=g_flux[usable][order],
         g_flux_error=np.asarray(columns["g_flux_error"], dtype=np.float64)[usable][order],
+        bp_flux=bp_flux[usable][order],
+        rp_flux=rp_flux[usable][order],
+    )
+
+
+def _light_curve_from_dr3_rows(columns: Mapping[str, ArrayLike]) -> LightCurve:
+    missing = [name for name in DR3_FORMAT_COLUMNS if name not in columns]
+    if missing:
+        raise ValueError(f"epoch photometry is missing columns: {missing}")
+
+    g_flux = np.asarray(columns["g_transit_flux"], dtype=np.float64)
+    bp_flux = np.asarray(columns["bp_flux"], dtype=np.float64)
+    rp_flux = np.asarray(columns["rp_flux"], dtype=np.float64)
+    # Same rule as the INDIVIDUAL structure: transits rejected by the photometric processing
+    # are dropped; BP and RP fluxes rejected or unavailable are already NaN (Gaia DR3
+    # documentation, section 20.7.1). The variability_flag_*_reject columns are deliberately
+    # ignored, like DR4 bit 7: they mark outliers, and a deep dip is exactly such an outlier.
+    usable = (
+        ~np.asarray(columns["rejected_by_photometry"], dtype=bool)
+        & _positive(g_flux)
+        & _positive(bp_flux)
+        & _positive(rp_flux)
+    )
+    order = np.argsort(np.asarray(columns["transit_id"], dtype=np.int64)[usable], kind="stable")
+    return LightCurve(
+        times_day=np.asarray(columns["g_transit_time"], dtype=np.float64)[usable][order],
+        g_flux=g_flux[usable][order],
+        g_flux_error=np.asarray(columns["g_transit_flux_error"], dtype=np.float64)[usable][order],
         bp_flux=bp_flux[usable][order],
         rp_flux=rp_flux[usable][order],
     )
