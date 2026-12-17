@@ -92,18 +92,21 @@ With `DSS_GAIA_SCHEMA=gaiadr4`:
 step 3): random subsets (`--per-class`, 100 by default) of eclipsing binaries
 (`vari_eclipsing_binary`), spotted rotators (`vari_rotation_modulation`) and young stellar
 objects (`vari_classifier_result`, class `YSO`), plus Boyajian's star found by a cone
-search. It checks orderings of class medians that follow from the working hypothesis and
-need no threshold:
+search. It checks orderings of class medians (means for `dip_fraction`) that follow from
+the working hypothesis and need no threshold:
 
 | Prediction | Statistic |
 |---|---|
 | Eclipses more dip-dominated than spot modulation | `dimming_asymmetry` |
 | Eclipses dim more epochs than spot modulation | `dip_fraction` |
-| Young stellar objects less periodic than eclipsing binaries and spotted rotators | `periodicity_power` |
+| Young stellar objects less periodic than eclipsing binaries | `periodicity_power` |
 | Dust dimming of young stellar objects redder than eclipses | `dip_color_slope` |
 
 A prediction passes when it holds in at least 95 % of 1,000 bootstrap resamples of the
-classes (pre-registration), so that it does not rest on a few stars. Boyajian's star passes
+classes (pre-registration), so that it does not rest on a few stars. Pre-registration
+version 3 compares dip fractions by their means, because most eclipsing binaries show no
+dip in sparse Gaia sampling, and withdrew the periodicity comparison with spotted
+rotators, whose amplitudes and numbers of transits differ too much. Boyajian's star passes
 when its dips fail the grey test of the decision rule.
 
 ## Decision rule

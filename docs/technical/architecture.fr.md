@@ -99,18 +99,22 @@ Avec `DSS_GAIA_SCHEMA=gaiadr4` :
 éclipses (`vari_eclipsing_binary`), d'étoiles tachées en rotation
 (`vari_rotation_modulation`) et d'objets stellaires jeunes (`vari_classifier_result`,
 classe `YSO`), plus l'étoile de Boyajian trouvée par recherche conique. Elle vérifie des
-ordres entre médianes de classes qui découlent de l'hypothèse de travail et ne demandent
-aucun seuil :
+ordres entre médianes de classes (moyennes pour `dip_fraction`) qui découlent de
+l'hypothèse de travail et ne demandent aucun seuil :
 
 | Prédiction | Statistique |
 |---|---|
 | Éclipses plus dominées par les creux que la modulation par taches | `dimming_asymmetry` |
 | Éclipses assombrissant plus d'époques que la modulation par taches | `dip_fraction` |
-| Objets stellaires jeunes moins périodiques que les binaires à éclipses et les étoiles tachées | `periodicity_power` |
+| Objets stellaires jeunes moins périodiques que les binaires à éclipses | `periodicity_power` |
 | Assombrissement par la poussière des objets stellaires jeunes plus rouge que les éclipses | `dip_color_slope` |
 
 Une prédiction réussit quand elle tient dans au moins 95 % de 1 000 rééchantillonnages
-bootstrap des classes (pré-enregistrement), pour ne pas reposer sur quelques étoiles.
+bootstrap des classes (pré-enregistrement), pour ne pas reposer sur quelques étoiles. La
+version 3 du pré-enregistrement compare les fractions de creux par leurs moyennes, car la
+plupart des binaires à éclipses ne montrent aucun creux avec l'échantillonnage épars de
+Gaia, et a retiré la comparaison de périodicité avec les étoiles tachées, dont les
+amplitudes et nombres de transits diffèrent trop.
 L'étoile de Boyajian réussit quand ses creux échouent au test de gris de la règle de
 décision.
 

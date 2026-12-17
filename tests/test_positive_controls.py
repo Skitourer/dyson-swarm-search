@@ -66,7 +66,30 @@ def test_statistics_order_simulated_classes_as_predicted(rng: np.random.Generato
     scores = {EB: eclipses, SPOTS: spots, YSO: dust}
     assert PREDICTIONS[0].outcome(scores)
     assert PREDICTIONS[1].outcome(scores)
-    assert PREDICTIONS[4].outcome(scores)
+    assert PREDICTIONS[3].outcome(scores)
+
+
+def test_dip_fraction_ordering_compares_means_of_mostly_zero_fractions() -> None:
+    # Pre-registration version 3: most eclipsing binaries are never caught in eclipse, so
+    # both class medians are 0 while the means still differ.
+    scores = {
+        EB: [_score(0, 0.0, 1, 0.5)] * 6 + [_score(0, 0.1, 1, 0.5)] * 4,
+        SPOTS: [_score(0, 0.0, 1, 0.5)] * 9 + [_score(0, 0.02, 1, 0.5)],
+    }
+    dip_prediction = next(p for p in PREDICTIONS if p.lower == (SPOTS, "dip_fraction"))
+    assert dip_prediction.centre == "mean"
+    assert class_medians(scores)[EB]["dip_fraction"] == 0.0
+    assert dip_prediction.outcome(scores)
+
+
+def test_young_stars_are_not_compared_with_spotted_rotators_for_periodicity() -> None:
+    # Withdrawn in pre-registration version 3: the highest periodogram power depends on the
+    # number of transits and the amplitude, which differ between these two classes.
+    assert len(PREDICTIONS) == 4
+    assert all(
+        {p.lower[0], p.higher[0]} != {YSO, SPOTS} or p.lower[1] != "periodicity_power"
+        for p in PREDICTIONS
+    )
 
 
 def test_reference_queries() -> None:
