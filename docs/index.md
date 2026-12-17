@@ -11,5 +11,7 @@ for every source, so the second trace can now be searched for directly.
 - [Getting started](guide/getting-started.md): install and run the pipeline.
 - [Research plan](technical/research-plan.md): hypotheses, signatures, steps and pitfalls.
 - [Architecture](technical/architecture.md): modules and data flow.
+- [SETI ellipsoid plan](technical/seti-ellipsoid-plan.md): second strand, signals
+  synchronised with SN 1987A searched in the same epoch photometry.
 
 There is nothing to deploy: the project is a library and a command-line tool run locally.

@@ -33,7 +33,9 @@ Set `DSS_GAIA_SCHEMA=gaiadr4` (see `.env.example`) once Gaia DR4 is public.
 ## Documentation
 
 English and French: **https://skitourer.github.io/dyson-swarm-search/** — the
-[research plan](docs/technical/research-plan.md) explains the scientific idea.
+[research plan](docs/technical/research-plan.md) explains the scientific idea. A second
+strand searches the same photometry for signals synchronised with SN 1987A on its SETI
+ellipsoid ([plan](docs/technical/seti-ellipsoid-plan.md)).
 
 ## Licence
 

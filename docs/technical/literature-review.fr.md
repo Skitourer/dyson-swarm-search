@@ -35,7 +35,7 @@ variations détectables de la photométrie de l'étoile ».
 |---|---|---|
 | Wright et al. 2016 (ApJ 816, 17 ; arXiv:1510.04606) | Recense les signatures des mégastructures en transit, dont l'apériodicité des essaims et des transits presque achromatiques pour des absorbeurs géométriques : la base de nos statistiques | publié |
 | Tzanidakis et al. 2025 (arXiv:2508.03964) | 81 candidates « dippers » de la séquence principale parmi 63 millions d'étoiles FGK (Gaia eDR3 et ZTF) ; aucun excès infrarouge trouvé. La variabilité d'abord, à l'inverse de notre sélection | prépublication |
-| Nilipour & Davenport 2023 (AJ 166, 79 ; arXiv:2308.00066) | Courbes de lumière Gaia DR3 pour un SETI de signaux synchronisés, pas de mégastructures | publié |
+| Nilipour et al. 2023 (AJ 166, 79 ; arXiv:2308.00066) | Courbes de lumière Gaia DR3 pour un SETI de signaux synchronisés, pas de mégastructures ; base du [volet ellipsoïde SETI](seti-ellipsoid-literature.md) | publié |
 | Barlow et al. 2026, Gaia in Technicolor I (arXiv:2610.22804) | Diagramme couleur-magnitude encodant la variabilité, à partir de la photométrie par époque de Gaia DR3 ; sans objectif SETI | prépublication |
 | Baghram 2026 (ApJ 997, 104 ; arXiv:2512.07924) | Théorie : essaims autour de trous noirs primordiaux vus en microlentille, avec un excès infrarouge | publié |
 
