@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.1](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.10.0...dyson-swarm-search-v0.10.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* read Gaia DR3 epoch photometry in the DataLink standard structure ([#50](https://github.com/Skitourer/dyson-swarm-search/issues/50)) ([b21d6e9](https://github.com/Skitourer/dyson-swarm-search/commit/b21d6e91e126c2aec4176267ff931163183c5bb5))
+
+
+### Documentation
+
+* score with release 0.10.0 ([#48](https://github.com/Skitourer/dyson-swarm-search/issues/48)) ([72090a5](https://github.com/Skitourer/dyson-swarm-search/commit/72090a5a558ae7db20f8cfe906872205c64d8bf7))
+
 ## [0.10.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.9.1...dyson-swarm-search-v0.10.0) (2026-12-15)
 
 
