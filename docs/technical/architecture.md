@@ -28,8 +28,9 @@ flowchart LR
 | `adql` | Validated ADQL strings | yes |
 | `ellipsoid` | SETI ellipsoid crossing dates, their uncertainty and the window rule ([plan](seti-ellipsoid-plan.md)); `adql.ellipsoid_targets_query` preselects the stars in the archive | yes |
 | `change_point` | Light-curve change at a crossing date against placebo dates and matched stars; injection of steps, pulses and templates | yes |
+| `replication` | Rule and constants of Nilipour et al. 2023 for the DR3 replication | yes |
 | `config` | Environment variables | reads the environment |
-| `archive` | Gaia TAP and DataLink through astroquery, Parquet cache | network, files |
+| `archive` | Gaia TAP and DataLink through astroquery, VizieR tables and CDS name resolution, Parquet cache | network, files |
 | `cli` | Command line | orchestration |
 
 Pure modules hold the science and get most tests; `archive` is tested with fakes, never

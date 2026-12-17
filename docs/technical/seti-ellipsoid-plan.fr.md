@@ -57,7 +57,8 @@ et al. 2023, table 1) et domine.
 
 Nilipour et al. (2023, table 1) donnent 51,5 kpc pour SN 1987A en citant Panagia (1999) ;
 Davenport et al. (2022) et Cabrales et al. (2024) utilisent 51,4 ± 1,2 kpc de la même
-source. Ce plan retient 51,4 ± 1,2 kpc ; l'étape de réplication publie les deux.
+source, tout comme le code de Nilipour et al. (version Zenodo v1) : 51,5 est donc une
+coquille de leur table. Ce plan retient 51,4 ± 1,2 kpc.
 
 Les résultats exploratoires sont publiés comme tels : aucune conclusion n'en dépend, et
 ils n'entrent pas dans les statistiques pré-enregistrées.
@@ -110,7 +111,10 @@ Une pull request par étape :
 4. Module pur `change_point` : statistiques avant/après, dates placebo, étoiles appariées,
    injection.
 5. Réplication des 465 cibles d'ellipsoïde DR3 de Nilipour et al. 2023 (VizieR
-   J/AJ/166/79) : même géométrie, mêmes effectifs par supernova.
+   J/AJ/166/79), commande `replicate-nilipour` : leur échantillon, leurs constantes et leur
+   règle tels que lus dans leur code (distances photogéométriques de Bailer-Jones et al.
+   2021, demi-intervalle de distance utilisé comme erreur en temps, tolérance de 0,1 an,
+   noms résolus par CDS Sesame), puis comparaison des identifiants avec la table publiée.
 6. Pré-enregistrement version 1 de ce volet, archivé avant de récupérer la moindre courbe
    de lumière DR4 d'une cible.
 7. Analyse DR4 : SN 1987A pré-enregistrée, les autres événements exploratoires.

@@ -185,7 +185,9 @@ def _separation_deg(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
     return math.degrees(float(angular_separation_rad(ra1, dec1, ra2, dec2)))
 
 
-def _evaluate_adql(expression: str, ra: float, dec: float, parallax: float) -> float:
+def evaluate_adql(
+    expression: str, ra: float, dec: float, parallax: float = 1.0, **tables: object
+) -> float:
     """Evaluate an ADQL arithmetic expression for one fictitious star (test helper)."""
     point = re.compile(
         r"DISTANCE\(POINT\('ICRS', ([^,]+), ([^)]+)\), POINT\('ICRS', ([^,]+), ([^)]+)\)\)"
@@ -201,6 +203,7 @@ def _evaluate_adql(expression: str, ra: float, dec: float, parallax: float) -> f
         "math": math,
         "g": SimpleNamespace(ra=ra, dec=dec, parallax=parallax),
         "_separation_deg": _separation_deg,
+        **tables,
     }
     return float(eval(python, namespace))  # noqa: S307 - test-only, expression built by our code
 
@@ -215,7 +218,7 @@ def test_adql_delay_expression_matches_crossing_delay() -> None:
     expected = crossing_delay_year(
         1_000.0 / parallax * LIGHT_YEARS_PER_PARSEC, separation, EVENT_LY
     )
-    assert _evaluate_adql(expression.group(1), ra, dec, parallax) == pytest.approx(
+    assert evaluate_adql(expression.group(1), ra, dec, parallax) == pytest.approx(
         float(expected), rel=1e-12
     )
 

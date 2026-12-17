@@ -76,6 +76,17 @@ fenêtre ; les dates de croisement et la règle ± 2σ sont calculées en local.
 parcourt toute la table `gaia_source` et peut être longue : un compte de l'archive Gaia
 (`DSS_GAIA_USER`) évite la file anonyme.
 
+Pour vérifier la géométrie sur les 465 cibles Gaia DR3 de Nilipour et al. 2023 :
+
+```bash
+DSS_GAIA_SCHEMA=gaiadr3 uv run dyson-swarm-search replicate-nilipour
+```
+
+La commande résout les noms des quatre supernovae avec CDS Sesame, télécharge une fois
+leur table publiée depuis VizieR (J/AJ/166/79), affiche l'effectif par supernova à côté de
+la valeur publiée et le recouvrement des identifiants, et sort avec le code 4 si les deux
+ensembles diffèrent.
+
 ## Stockage
 
 Les courbes de lumière sont mises en cache en Parquet compressé, quelques dizaines de kilooctets chacune (estimation) :

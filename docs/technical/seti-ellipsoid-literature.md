@@ -55,4 +55,6 @@ GitHub returned on the date above; it is not exhaustive.
   targets before any new result.
 - Nilipour et al. 2023 list 51.5 kpc for SN 1987A in their Table 1 while citing Panagia
   (1999), whose value is 51.4 ± 1.2 kpc in Davenport et al. 2022 and Cabrales et al.
-  2024; the replication reports the effect of both values.
+  2024. Their code (Zenodo release v1) uses 51.4 kpc, so 51.5 is a typo; their code also
+  places SN 1054 at 1.90 kpc (a Bailer-Jones et al. 2021 distance of the Crab pulsar),
+  not at the 1.93 kpc of their Table 1. The replication follows the code.
