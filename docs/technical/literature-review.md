@@ -33,7 +33,7 @@ could generate detectable variations in the photometry of the host star".
 |---|---|---|
 | Wright et al. 2016 (ApJ 816, 17; arXiv:1510.04606) | Lists the signatures of transiting megastructures, including aperiodicity for swarms and nearly achromatic transits for geometric absorbers: the basis of our statistics | published |
 | Tzanidakis et al. 2025 (arXiv:2508.03964) | 81 main-sequence dipper candidates among 63 million FGK stars (Gaia eDR3 and ZTF); no infrared excess found. Variability first, opposite to our selection | preprint |
-| Nilipour & Davenport 2023 (AJ 166, 79; arXiv:2308.00066) | Gaia DR3 light curves for synchronised-signal SETI, not megastructures | published |
+| Nilipour et al. 2023 (AJ 166, 79; arXiv:2308.00066) | Gaia DR3 light curves for synchronised-signal SETI, not megastructures; basis of the [SETI ellipsoid strand](seti-ellipsoid-literature.md) | published |
 | Barlow et al. 2026, Gaia in Technicolor I (arXiv:2610.22804) | Variability-encoded colour-magnitude diagram from Gaia DR3 epoch photometry; no SETI aim | preprint |
 | Baghram 2026 (ApJ 997, 104; arXiv:2512.07924) | Theory: swarms around primordial black holes seen in microlensing, with an infrared excess | published |
 

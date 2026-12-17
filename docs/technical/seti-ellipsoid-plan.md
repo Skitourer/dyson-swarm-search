@@ -1,0 +1,127 @@
+# SETI ellipsoid research plan
+
+Second strand of the project ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)),
+independent of the swarm search. Prior work: [SETI ellipsoid literature
+review](seti-ellipsoid-literature.md).
+
+## Question
+
+Do stars whose crossing date of the SN 1987A SETI ellipsoid falls inside the Gaia DR4
+time window show a change in their epoch photometry at that date, beyond what placebo
+dates, matched stars and Gaia systematics explain?
+
+## Why this is new
+
+- The SETI ellipsoid assumes that a civilisation which saw a conspicuous event sends a
+  signal at once; signals from all such senders reach Earth from stars on an ellipsoid
+  with foci at the event and at Earth (Makovetskii 1977, Soviet Ast. 21, 251; Lemarchand
+  1994, Ap&SS 214, 209).
+- Nilipour et al. (2023, AJ 166, 79) split Gaia DR3 light curves at the crossing date for
+  465 ellipsoid targets of four supernovae. DR3 epoch photometry covered 34 months and
+  only about 10.5 million variable stars, so they analysed only eclipsing binaries.
+- Gaia DR4 covers 66 months, from 25 July 2014 to 20 January 2020, and publishes epoch
+  photometry for every source (Gaia DR4 page). Non-variable stars, the natural hosts of a
+  step or a transient, can be searched for the first time, and the longer window holds
+  more crossing dates.
+
+## Geometry
+
+For a star at distance d from Earth, at angle θ from the source event at distance D,
+the distance from the event to the star is d₁ = √(D² + d² − 2Dd cos θ). A signal sent on
+receipt of the event reaches Earth a time t_x after Earth saw the event (Davenport et al.
+2022, AJ 164, 117; Nilipour et al. 2023, section 3):
+
+  t_x = (d₁ + d − D) / c
+
+The crossing date is the Earth date of the event plus t_x. The `ellipsoid` module uses
+this exact formula, not a small-angle approximation, and propagates the uncertainty of d
+and D to first order:
+
+  ∂t_x/∂d = ((d − D cos θ)/d₁ + 1)/c,  ∂t_x/∂D = ((D − d cos θ)/d₁ − 1)/c
+
+For a nearby star (d ≪ D), ∂t_x/∂D is of order (d/D)², so the SN 1987A distance
+uncertainty barely matters and the crossing date uncertainty comes from the star's
+distance (Nilipour et al. 2023, section 3). This is why SN 1987A is the pre-registered
+event; for Galactic supernovae, D is uncertain by 6 to 16 % (Nilipour et al. 2023,
+Table 1) and dominates.
+
+## Events
+
+| Event | Distance | Status |
+|---|---|---|
+| SN 1987A | 51.4 ± 1.2 kpc (Panagia 1999, IAU Symp. 190, 549) | pre-registered |
+| SN 1054, SN 1572, SN 1604 | Nilipour et al. 2023, Table 1 | exploratory |
+| Seto scheme (SN 1054, 1572, 1604) | Seto 2021, ApJ 917, 96 | exploratory |
+
+Nilipour et al. (2023, Table 1) list 51.5 kpc for SN 1987A while citing Panagia (1999);
+Davenport et al. (2022) and Cabrales et al. (2024) use 51.4 ± 1.2 kpc from the same
+source. This plan uses 51.4 ± 1.2 kpc; the replication step reports both.
+
+Exploratory results are published as such: no claim rests on them, and they are not
+counted in the pre-registered statistics.
+
+## Target selection
+
+- **Distance**: 1/parallax, only for stars with a parallax above 10 times its
+  uncertainty. Below a fractional error of about 20 %, inverting the parallax is not
+  trivial (Bailer-Jones 2015, PASP 127, 994); 10 % keeps the bias small without a prior.
+- **Window**: the crossing date ± 2σ lies entirely inside the DR4 window. With the
+  parallax rule alone, σ can reach 10 % of t_x, about 3 years for SN 1987A targets, so
+  this second rule is the one that limits the sample.
+- **Query**: an ADQL query restricted to the region where t_x falls in the window, run on
+  the Gaia archive and cached ([ADR 0002](../decisions/0002-gaia-archive-access-and-cache.md));
+  never a bulk download.
+
+## Signature and controls
+
+The `change_point` module compares the light curve before and after the crossing date:
+median flux, robust scatter, dip fraction and colour, and, for periodic stars, the
+periodogram peak as in Nilipour et al. (2023, section 6). Statistics, thresholds and the
+ranking rule are frozen in the strand's pre-registration, not here.
+
+- **Placebo dates**: the same statistic at dates of the same star outside the crossing
+  window; the target's value is ranked among them.
+- **Matched stars**: stars matched in magnitude, colour, distance and sky position whose
+  crossing date lies outside the DR4 window, split at the target's crossing date. This
+  removes Gaia calibration changes and scanning-law effects tied to a calendar date.
+- **Injection and recovery**: steps, top-hat pulses and a scaled SN 1987A light-curve
+  shape injected into real light curves at the crossing date, to measure the detection
+  efficiency and turn a null result into an upper limit.
+
+## Steps
+
+One pull request per step:
+
+1. Documentation: this plan, the literature review, ADR 0006 and the glossary.
+2. Pure `ellipsoid` module: exact crossing date and its uncertainty.
+3. ADQL query and `ellipsoid-targets` command: targets whose crossing date ± 2σ lies in
+   the DR4 window.
+4. Pure `change_point` module: before/after statistics, placebo dates, matched stars,
+   injection.
+5. Replication of the 465 DR3 ellipsoid targets of Nilipour et al. 2023 (VizieR
+   J/AJ/166/79): same geometry, same counts per supernova.
+6. Pre-registration version 1 of this strand, archived before any DR4 light curve of a
+   target is fetched.
+7. DR4 analysis: SN 1987A as pre-registered, the other events as exploratory.
+
+## Pitfalls
+
+- Gaia samples irregularly along its scanning law: a crossing date near a gap or near a
+  window edge leaves too few epochs on one side (Nilipour et al. 2023, section 6). The
+  pre-registration sets a minimum number of epochs per side.
+- Many targets and several statistics: the significance of any target is corrected for
+  the number of targets and statistics searched.
+- Gaia calibration changes over the mission could mimic a step at a date; matched stars
+  split at the same date control for them.
+- A crossing date assumes an immediate reply. A delayed reply puts the star inside the
+  ellipsoid, outside our window (Nilipour et al. 2023, section 3); a null result says
+  nothing about delayed senders.
+- DR4 is about 400 TB: query subsets and cache them.
+
+## Expected outcome
+
+Either targets worth follow-up with another instrument, or an upper limit on the fraction
+of stars that send a detectable optical signal synchronised with SN 1987A. Nilipour et
+al. (2023) placed 0.47 % on 779 DR3 systems with a one-sided 95 % Poisson interval
+(Gehrels 1986, ApJ 303, 336) and a 50 % detection probability; DR4 replaces the assumed
+probability with a measured injection efficiency.

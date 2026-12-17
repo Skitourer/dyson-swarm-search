@@ -249,7 +249,9 @@ approved. An approval covers the proposed action only.
 
 **Overview**: research code searching for partial Dyson swarms by combining WISE infrared
 excess with dimming-only, aperiodic, achromatic variability in Gaia DR4 epoch photometry.
-Scientific rationale: `docs/technical/research-plan.md`.
+Scientific rationale: `docs/technical/research-plan.md`. Second strand (ADR 0006): signals
+synchronised with SN 1987A on its SETI ellipsoid, same epoch photometry;
+`docs/technical/seti-ellipsoid-plan.md`.
 
 **Start-of-project answers** (2026-12-02): personal project · licence MIT · public
 repository `Skitourer/dyson-swarm-search` · deliverable: Python library and CLI, no Docker
@@ -286,3 +288,11 @@ the user's own `gh` login; refused from cloud agent sessions).
 | grey dimming | dimming of equal magnitude in BP and RP (colour slope ≈ 1) |
 | contamination | infrared flux from a background source blended with the star |
 | control sample | stars matched to a candidate in magnitude, colour, distance and position, without infrared excess |
+| source event | conspicuous astronomical event used to synchronise signals (SN 1987A) |
+| SETI ellipsoid | stars whose signal, sent on seeing the source event, reaches Earth now; foci at the event and at Earth |
+| crossing date | Earth date when a star's synchronised signal arrives, with its uncertainty |
+| ellipsoid target | star whose crossing date ± 2σ lies in the DR4 window (never called a candidate) |
+| change point | difference in a light-curve statistic before and after the crossing date |
+| placebo date | date outside the crossing window where the same statistic is measured as a control |
+| pre-registered event | source event whose analysis is frozen before data (SN 1987A only) |
+| exploratory event | source event analysed without pre-registration (SN 1054, 1572, 1604, Seto scheme) |

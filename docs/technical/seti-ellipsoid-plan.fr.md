@@ -1,0 +1,134 @@
+# Plan de recherche sur l'ellipsoïde SETI
+
+Second volet du projet ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)),
+indépendant de la recherche d'essaims. Travaux antérieurs : [revue de littérature sur
+l'ellipsoïde SETI](seti-ellipsoid-literature.md).
+
+## Question
+
+Les étoiles dont la date de croisement de l'ellipsoïde SETI de SN 1987A tombe dans la
+fenêtre temporelle de Gaia DR4 montrent-elles, à cette date, un changement de leur
+photométrie par époque que les dates placebo, les étoiles appariées et les effets
+systématiques de Gaia n'expliquent pas ?
+
+## Pourquoi c'est nouveau
+
+- L'ellipsoïde SETI suppose qu'une civilisation ayant vu un événement remarquable émet
+  aussitôt un signal ; les signaux de tous ces émetteurs arrivent sur Terre depuis des
+  étoiles situées sur un ellipsoïde dont les foyers sont l'événement et la Terre
+  (Makovetskii 1977, Soviet Ast. 21, 251 ; Lemarchand 1994, Ap&SS 214, 209).
+- Nilipour et al. (2023, AJ 166, 79) ont coupé les courbes de lumière Gaia DR3 à la date
+  de croisement pour 465 cibles d'ellipsoïde de quatre supernovae. La photométrie par
+  époque de DR3 couvrait 34 mois et seulement environ 10,5 millions d'étoiles variables :
+  ils n'ont analysé que des binaires à éclipses.
+- Gaia DR4 couvre 66 mois, du 25 juillet 2014 au 20 janvier 2020, et publie la
+  photométrie par époque de chaque source (page Gaia DR4). Les étoiles non variables,
+  hôtes naturels d'une marche ou d'un transitoire, peuvent être explorées pour la première
+  fois, et la fenêtre plus longue contient davantage de dates de croisement.
+
+## Géométrie
+
+Pour une étoile à la distance d de la Terre, à l'angle θ de l'événement source situé à la
+distance D, la distance de l'événement à l'étoile vaut d₁ = √(D² + d² − 2Dd cos θ). Un
+signal émis à la réception de l'événement atteint la Terre un temps t_x après que la Terre
+a vu l'événement (Davenport et al. 2022, AJ 164, 117 ; Nilipour et al. 2023, section 3) :
+
+  t_x = (d₁ + d − D) / c
+
+La date de croisement est la date terrestre de l'événement plus t_x. Le module
+`ellipsoid` utilise cette formule exacte, sans approximation des petits angles, et propage
+au premier ordre l'incertitude de d et de D :
+
+  ∂t_x/∂d = ((d − D cos θ)/d₁ + 1)/c,  ∂t_x/∂D = ((D − d cos θ)/d₁ − 1)/c
+
+Pour une étoile proche (d ≪ D), ∂t_x/∂D est de l'ordre de (d/D)² : l'incertitude sur la
+distance de SN 1987A compte à peine et celle de la date de croisement vient de la distance
+de l'étoile (Nilipour et al. 2023, section 3). C'est pourquoi SN 1987A est l'événement
+pré-enregistré ; pour les supernovae galactiques, D est incertaine de 6 à 16 % (Nilipour
+et al. 2023, table 1) et domine.
+
+## Événements
+
+| Événement | Distance | Statut |
+|---|---|---|
+| SN 1987A | 51,4 ± 1,2 kpc (Panagia 1999, IAU Symp. 190, 549) | pré-enregistré |
+| SN 1054, SN 1572, SN 1604 | Nilipour et al. 2023, table 1 | exploratoire |
+| Schéma de Seto (SN 1054, 1572, 1604) | Seto 2021, ApJ 917, 96 | exploratoire |
+
+Nilipour et al. (2023, table 1) donnent 51,5 kpc pour SN 1987A en citant Panagia (1999) ;
+Davenport et al. (2022) et Cabrales et al. (2024) utilisent 51,4 ± 1,2 kpc de la même
+source. Ce plan retient 51,4 ± 1,2 kpc ; l'étape de réplication publie les deux.
+
+Les résultats exploratoires sont publiés comme tels : aucune conclusion n'en dépend, et
+ils n'entrent pas dans les statistiques pré-enregistrées.
+
+## Sélection des cibles
+
+- **Distance** : 1/parallaxe, uniquement pour les étoiles dont la parallaxe dépasse 10 fois
+  son incertitude. Au-delà d'une erreur relative d'environ 20 %, inverser la parallaxe
+  n'est pas trivial (Bailer-Jones 2015, PASP 127, 994) ; 10 % garde le biais faible sans
+  loi a priori.
+- **Fenêtre** : la date de croisement ± 2σ est entièrement dans la fenêtre DR4. Avec la
+  seule règle de parallaxe, σ peut atteindre 10 % de t_x, soit environ 3 ans pour les
+  cibles de SN 1987A : c'est donc cette seconde règle qui limite l'échantillon.
+- **Requête** : une requête ADQL limitée à la région où t_x tombe dans la fenêtre, exécutée
+  sur l'archive Gaia et mise en cache ([ADR 0002](../decisions/0002-gaia-archive-access-and-cache.md)) ;
+  jamais de téléchargement massif.
+
+## Signature et contrôles
+
+Le module `change_point` compare la courbe de lumière avant et après la date de
+croisement : flux médian, dispersion robuste, fraction de creux et couleur, et, pour les
+étoiles périodiques, le pic du périodogramme comme Nilipour et al. (2023, section 6). Les
+statistiques, les seuils et la règle de classement sont figés dans le pré-enregistrement
+du volet, pas ici.
+
+- **Dates placebo** : la même statistique à des dates de la même étoile hors de la
+  fenêtre de croisement ; la valeur de la cible est classée parmi elles.
+- **Étoiles appariées** : des étoiles appariées en magnitude, couleur, distance et
+  position, dont la date de croisement est hors de la fenêtre DR4, coupées à la date de
+  croisement de la cible. Cela élimine les changements d'étalonnage de Gaia et les effets
+  de la loi de balayage liés à une date calendaire.
+- **Injection et recouvrement** : marches, impulsions rectangulaires et forme de courbe de
+  lumière de SN 1987A mise à l'échelle, injectées à la date de croisement dans de vraies
+  courbes de lumière, pour mesurer l'efficacité de détection et transformer un résultat
+  nul en limite supérieure.
+
+## Étapes
+
+Une pull request par étape :
+
+1. Documentation : ce plan, la revue de littérature, l'ADR 0006 et le glossaire.
+2. Module pur `ellipsoid` : date de croisement exacte et son incertitude.
+3. Requête ADQL et commande `ellipsoid-targets` : cibles dont la date de croisement ± 2σ
+   est dans la fenêtre DR4.
+4. Module pur `change_point` : statistiques avant/après, dates placebo, étoiles appariées,
+   injection.
+5. Réplication des 465 cibles d'ellipsoïde DR3 de Nilipour et al. 2023 (VizieR
+   J/AJ/166/79) : même géométrie, mêmes effectifs par supernova.
+6. Pré-enregistrement version 1 de ce volet, archivé avant de récupérer la moindre courbe
+   de lumière DR4 d'une cible.
+7. Analyse DR4 : SN 1987A pré-enregistrée, les autres événements exploratoires.
+
+## Pièges
+
+- Gaia échantillonne irrégulièrement selon sa loi de balayage : une date de croisement
+  proche d'un trou ou d'un bord de fenêtre laisse trop peu d'époques d'un côté (Nilipour et
+  al. 2023, section 6). Le pré-enregistrement fixe un nombre minimal d'époques par côté.
+- Beaucoup de cibles et plusieurs statistiques : la significativité de toute cible est
+  corrigée du nombre de cibles et de statistiques explorées.
+- Les changements d'étalonnage de Gaia au cours de la mission pourraient imiter une marche
+  à une date ; les étoiles appariées coupées à la même date les contrôlent.
+- Une date de croisement suppose une réponse immédiate. Une réponse différée place
+  l'étoile à l'intérieur de l'ellipsoïde, hors de notre fenêtre (Nilipour et al. 2023,
+  section 3) ; un résultat nul ne dit rien des émetteurs différés.
+- DR4 pèse environ 400 To : interroger des sous-ensembles et les mettre en cache.
+
+## Résultat attendu
+
+Soit des cibles méritant un suivi avec un autre instrument, soit une limite supérieure sur
+la fraction d'étoiles émettant un signal optique détectable synchronisé avec SN 1987A.
+Nilipour et al. (2023) ont obtenu 0,47 % sur 779 systèmes DR3 avec un intervalle de
+Poisson unilatéral à 95 % (Gehrels 1986, ApJ 303, 336) et une probabilité de détection
+supposée de 50 % ; DR4 remplace cette probabilité supposée par une efficacité d'injection
+mesurée.

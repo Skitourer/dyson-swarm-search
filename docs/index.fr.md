@@ -13,6 +13,8 @@ devient cherchable directement.
 - [Prise en main](guide/getting-started.md) : installer et lancer le pipeline.
 - [Plan de recherche](technical/research-plan.md) : hypothèses, signatures, étapes et pièges.
 - [Architecture](technical/architecture.md) : modules et flux de données.
+- [Plan ellipsoïde SETI](technical/seti-ellipsoid-plan.md) : second volet, signaux
+  synchronisés sur SN 1987A cherchés dans la même photométrie par époque.
 
 Il n'y a rien à déployer : le projet est une bibliothèque et un outil en ligne de commande
 exécutés en local.
