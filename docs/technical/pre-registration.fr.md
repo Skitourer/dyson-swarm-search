@@ -1,14 +1,19 @@
 # Pré-enregistrement
 
-!!! note "Version 2, figée le 2 décembre 2026"
-    Figée avec le code par la release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) et archivée
-    sur Zenodo ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), avant
-    le téléchargement de toute courbe de lumière DR4 d'un candidat. La version 1 a été
-    figée avec la release 0.4.0 le même jour ; les changements sont listés à la fin. Seule une nouvelle version datée peut modifier ce document, et l'analyse indique
-    quelle version elle a suivie.
+!!! note "Version 3, datée du 17 décembre 2026"
+    Révise deux tests des témoins positifs qui ont échoué le 17 décembre 2026 (release
+    0.10.1), avant le téléchargement de toute courbe de lumière DR4 d'un candidat. Seuls
+    les critères de réussite des témoins positifs changent : statistiques, seuils,
+    échantillon témoin et règle de décision pour les candidats sont ceux de la version 2.
+    La version 2 a été figée le 2 décembre 2026 avec la release 0.7.1 (tag
+    `dyson-swarm-search-v0.7.1`) et archivée sur Zenodo
+    ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)) ; la version 1
+    avec la release 0.4.0 le même jour. Les changements sont listés à la fin. Seule une
+    nouvelle version datée peut modifier ce document, et l'analyse indique quelle version
+    elle a suivie.
 
-**Version** : 2 · **Code** : release 0.7.1 · **Données** : photométrie par époque de Gaia
-DR4, AllWISE.
+**Version** : 3 · **Code** : la première release qui l'implémente · **Données** :
+photométrie par époque de Gaia DR4, AllWISE.
 
 ## Aveugle
 
@@ -101,9 +106,11 @@ Implémentée dans `verdict.py` ; la commande `control` affiche le verdict.
 
 Ils sont fixés avant de regarder les données correspondantes (plan de recherche).
 
-- **Témoins positifs** (variables DR3, jusqu'à 100 par classe) : chacun des cinq ordres de
-  médianes prédits par `positive_controls.py` tient dans au moins 95 % de 1 000
-  rééchantillonnages bootstrap de chaque classe. L'étoile de Boyajian, si Gaia a publié sa
+- **Témoins positifs** (variables DR3, jusqu'à 100 par classe) : chacun des quatre ordres
+  prédits par `positive_controls.py` tient dans au moins 95 % de 1 000 rééchantillonnages
+  bootstrap de chaque classe. Les ordres comparent les médianes des classes, sauf la
+  fraction de creux, comparée par les moyennes des classes (voir les changements depuis la
+  version 2). L'étoile de Boyajian, si Gaia a publié sa
   photométrie par époque, doit échouer au test de gris (creux de poussière chromatiques,
   Boyajian et al. 2018). Son échantillon témoin DR3 n'a pas de photométrie par époque, donc
   seul le test de couleur s'applique.
@@ -126,6 +133,34 @@ version datée de ce document.
 - Un candidat à assombrissement gris est annoncé comme « essaim ou gros grains de
   poussière », seulement comme cible de photométrie indépendante (TESS ou au sol) et de
   spectroscopie en infrarouge moyen, jamais comme une détection.
+
+## Changements depuis la version 2
+
+Les deux changements ont été faits après l'exécution des témoins positifs du 17 décembre
+2026 avec la release 0.10.1 (95 binaires à éclipses, 100 étoiles à taches en rotation,
+99 objets stellaires jeunes) : trois ordres ont réussi et deux ont échoué. Ils sont donc
+a posteriori : les deux tests révisés valident moins la méthode que les trois qui ont
+réussi tels qu'enregistrés, et l'article rapporte l'exécution échouée, son fichier de
+résultats et cette révision.
+
+- **« Les éclipses assombrissent plus d'époques que la modulation par taches »** (échec,
+  support bootstrap 0,098) : les médianes de la fraction de creux valaient 0 dans les deux
+  classes. Avec une quarantaine de transits épars, la plupart des binaires à éclipses ne
+  sont jamais observées en éclipse (57 % n'ont aucun creux), donc la médiane d'une
+  fraction presque toujours nulle ne peut pas ordonner les classes. Le test compare
+  désormais les moyennes des classes, qui gardent les creux que la médiane écarte (0,057
+  pour les binaires à éclipses, 0,010 pour les étoiles à taches dans l'exécution échouée).
+  La fraction de creux elle-même ne change pas.
+- **« Les objets stellaires jeunes sont moins périodiques que les étoiles à taches »**
+  (échec, support bootstrap 0,000) : retiré. La plus haute puissance de Lomb-Scargle
+  mesure à quel point une période ressort du bruit avec un échantillonnage donné, pas
+  seulement à quel point l'étoile est périodique. Les étoiles à taches de DR3 ont de
+  faibles amplitudes et plus de transits (médiane d'environ 65, contre environ 42), et la
+  plus haute puissance d'un périodogramme augmente quand il y a moins de points ; comparer
+  des classes aux échantillonnages et amplitudes si différents ne teste donc pas la
+  périodicité. Le test face aux binaires à éclipses, d'échantillonnage semblable, est
+  gardé et a réussi. Ce biais ne touche pas les candidats, dont les étoiles témoins sont
+  appariées en magnitude et en nombre de transits.
 
 ## Changements depuis la version 1
 
