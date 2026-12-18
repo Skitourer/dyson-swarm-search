@@ -12,3 +12,10 @@
 - **Rejeté** : téléchargement en masse des fichiers par époque (bien trop volumineux) ;
   FITS ou VOTable sur disque (plus gros et plus lents que le Parquet colonnaire) ; une base
   de données (pas encore utile).
+- **Amendement (2026-12-18, ADR 0007)** : la commande `wow-fields` peut interroger le
+  service TAP du GAVO de Heidelberg, en synchrone et sans astroquery. Ses tables Gaia DR3
+  et Bailer-Jones sont des copies de celles de l'ESA ; `DSS_GAIA_TAP=gavo` bascule dessus
+  quand l'archive de l'ESA est en panne (`esa` reste la valeur par défaut). Les paramètres
+  XP (Zhang, Green & Rix 2023) et la carte Bayestar19 (Green et al. 2019) ne sont servis
+  que par le GAVO, ils en viennent donc toujours. Les résultats vont dans le même cache
+  Parquet.

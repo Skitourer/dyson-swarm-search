@@ -15,6 +15,9 @@ covers every star for the first time:
   [pre-registration](docs/technical/seti-ellipsoid-pre-registration.md), version 1
   archived on Zenodo: [10.5281/zenodo.25373846](https://doi.org/10.5281/zenodo.25373846)).
 
+An exploratory third strand looks at the Gaia stars and the gas of the two fields of the
+1977 Wow! signal ([plan](docs/technical/wow-signal-plan.md), not pre-registered).
+
 For astronomers, SETI researchers and curious programmers. Research code; the DR4 analyses
 are in progress. The Python package and command keep the name `dyson-swarm-search`.
 

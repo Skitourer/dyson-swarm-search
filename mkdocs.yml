@@ -44,6 +44,7 @@ plugins:
             SETI ellipsoid plan: Plan ellipsoïde SETI
             SETI ellipsoid literature: Littérature ellipsoïde SETI
             SETI ellipsoid pre-registration: Pré-enregistrement ellipsoïde SETI
+            Wow! signal fields: Champs du signal Wow!
             Architecture: Architecture
             Operations: Exploitation
             Repository settings: Paramètres du dépôt
@@ -71,6 +72,7 @@ nav:
       - SETI ellipsoid plan: technical/seti-ellipsoid-plan.md
       - SETI ellipsoid literature: technical/seti-ellipsoid-literature.md
       - SETI ellipsoid pre-registration: technical/seti-ellipsoid-pre-registration.md
+      - Wow! signal fields: technical/wow-signal-plan.md
       - Architecture: technical/architecture.md
   - Operations:
       - Scoring runbook: operations/scoring-runbook.md
@@ -83,3 +85,4 @@ nav:
       - decisions/0004-dr4-allwise-through-dr3.md
       - decisions/0005-mie-colour-slope.md
       - decisions/0006-seti-ellipsoid-strand.md
+      - decisions/0007-wow-signal-fields.md

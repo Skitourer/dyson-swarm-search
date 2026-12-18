@@ -81,6 +81,20 @@ It resolves the four supernova names with CDS Sesame, downloads their published 
 from VizieR (J/AJ/166/79) once, prints the count per supernova next to the published one
 and the overlap of source ids, and exits with code 4 when the two sets differ.
 
+## Wow! signal fields
+
+Exploratory strand (ADR 0007): Gaia DR3 stars of the two fields of the 1977 Wow! signal,
+their reddening profile and their SETI ellipsoid target distances for historical
+supernovae and novae ([plan](../technical/wow-signal-plan.md)):
+
+```bash
+uv run dyson-swarm-search wow-fields
+DSS_GAIA_TAP=gavo uv run dyson-swarm-search wow-fields  # when the ESA archive is down
+```
+
+XP parameters and the Bayestar map always come from the GAVO service. The table goes to
+`DSS_DATA_DIR/results/wow-fields-<time>.csv`.
+
 ## Storage
 
 Light curves are cached as compressed Parquet, a few tens of kilobytes each (estimate): the 300 positive

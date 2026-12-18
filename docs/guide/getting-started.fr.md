@@ -87,6 +87,20 @@ leur table publiée depuis VizieR (J/AJ/166/79), affiche l'effectif par supernov
 la valeur publiée et le recouvrement des identifiants, et sort avec le code 4 si les deux
 ensembles diffèrent.
 
+## Champs du signal Wow!
+
+Volet exploratoire (ADR 0007) : étoiles Gaia DR3 des deux champs du signal Wow! de 1977,
+leur profil de rougissement et leurs distances cibles d'ellipsoïde SETI pour les
+supernovae et novae historiques ([plan](../technical/wow-signal-plan.md)) :
+
+```bash
+uv run dyson-swarm-search wow-fields
+DSS_GAIA_TAP=gavo uv run dyson-swarm-search wow-fields  # quand l'archive ESA est en panne
+```
+
+Les paramètres XP et la carte Bayestar viennent toujours du service du GAVO. La table est
+écrite dans `DSS_DATA_DIR/results/wow-fields-<heure>.csv`.
+
 ## Stockage
 
 Les courbes de lumière sont mises en cache en Parquet compressé, quelques dizaines de kilooctets chacune (estimation) :
