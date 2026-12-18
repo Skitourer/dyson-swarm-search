@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.13.0...dyson-swarm-search-v0.13.1) (2026-12-18)
+
+
+### Documentation
+
+* SETI ellipsoid pre-registration version 2 (sampled targets, shared matched pool) ([#74](https://github.com/Skitourer/gaia-technosignatures/issues/74)) ([a9bbadc](https://github.com/Skitourer/gaia-technosignatures/commit/a9bbadc4c666b86f8199edc033091afd58782ff9))
+
 ## [0.13.0](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.12.1...dyson-swarm-search-v0.13.0) (2026-12-18)
 
 
