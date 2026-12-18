@@ -35,6 +35,10 @@ plugins:
           build: true
           nav_translations:
             Home: Accueil
+            Project: Projet
+            Overview: Présentation
+            Status: Avancement
+            Light curves: Courbes de lumière
             Guide: Guide
             Getting started: Prise en main
             Technical: Technique
@@ -54,6 +58,8 @@ plugins:
 
 markdown_extensions:
   - admonition
+  - pymdownx.tasklist:
+      custom_checkbox: true
   - tables
   - pymdownx.superfences:
       custom_fences:
@@ -63,6 +69,10 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Project:
+      - Overview: project/overview.md
+      - Status: project/status.md
+      - Light curves: project/light-curves.md
   - Guide:
       - Getting started: guide/getting-started.md
   - Technical:

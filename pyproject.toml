@@ -27,6 +27,7 @@ dev = [
     "ruff>=0.8",
 ]
 docs = [
+    "matplotlib>=3.9",
     "mkdocs-material>=9.5",
     "mkdocs-static-i18n>=1.2",
 ]
