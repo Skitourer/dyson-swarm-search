@@ -108,8 +108,16 @@ One pull request per step:
    in their code (photogeometric distances of Bailer-Jones et al. 2021, half the
    distance interval used as a time error, tolerance 0.1 year, names resolved by CDS
    Sesame), then the source ids compared with the published table.
+   **Passed on 18 December 2026** (code at commit `b0630dc`): 217 of 217 SN 1987A
+   targets, 119 of 119 for SN 1572 and 8 of 8 for SN 1054, all with the published ids;
+   SN 1604 gives 119 targets for 121 published (−1.7 %), 116 in common, 5 published only
+   and 3 found only here. The command exits with code 4 because the sets are not
+   identical; the pass criteria of the pre-registration (5 % in counts, 95 % of SN 1987A
+   ids) are met. The CDS VizieR server answered 404 that day, so the published table was
+   read from the VizieR mirror at vizier.cfa.harvard.edu.
 6. [Pre-registration](seti-ellipsoid-pre-registration.md) version 1 of this strand,
-   archived before any DR4 light curve of a target is fetched.
+   archived before any DR4 light curve of a target is fetched. Frozen on
+   18 December 2026 with release 0.12.0.
 7. DR4 analysis: SN 1987A as pre-registered, the other events as exploratory.
 
 ## Pitfalls

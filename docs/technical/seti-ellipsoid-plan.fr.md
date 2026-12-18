@@ -115,8 +115,17 @@ Une pull request par étape :
    règle tels que lus dans leur code (distances photogéométriques de Bailer-Jones et al.
    2021, demi-intervalle de distance utilisé comme erreur en temps, tolérance de 0,1 an,
    noms résolus par CDS Sesame), puis comparaison des identifiants avec la table publiée.
+   **Réussie le 18 décembre 2026** (code au commit `b0630dc`) : 217 cibles SN 1987A sur
+   217, 119 sur 119 pour SN 1572 et 8 sur 8 pour SN 1054, toutes avec les identifiants
+   publiés ; SN 1604 donne 119 cibles pour 121 publiées (−1,7 %), 116 en commun, 5
+   seulement publiées et 3 trouvées seulement ici. La commande sort avec le code 4 car
+   les ensembles ne sont pas identiques ; les critères de réussite du pré-enregistrement
+   (5 % sur les effectifs, 95 % des identifiants SN 1987A) sont remplis. Le serveur
+   VizieR du CDS répondait 404 ce jour-là, la table publiée a donc été lue sur le miroir
+   VizieR vizier.cfa.harvard.edu.
 6. [Pré-enregistrement](seti-ellipsoid-pre-registration.md) version 1 de ce volet,
-   archivé avant de récupérer la moindre courbe de lumière DR4 d'une cible.
+   archivé avant de récupérer la moindre courbe de lumière DR4 d'une cible. Figé le
+   18 décembre 2026 avec la version 0.12.0.
 7. Analyse DR4 : SN 1987A pré-enregistrée, les autres événements exploratoires.
 
 ## Pièges
