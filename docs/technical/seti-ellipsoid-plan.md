@@ -89,8 +89,8 @@ thresholds and the ranking rule are frozen in the strand's pre-registration, not
 - **Matched stars**: stars matched in magnitude, colour, distance and sky position whose
   crossing date lies outside the DR4 window, split at the target's crossing date. This
   removes Gaia calibration changes and scanning-law effects tied to a calendar date.
-- **Injection and recovery**: steps, top-hat pulses and a scaled SN 1987A light-curve
-  shape injected into real light curves at the crossing date, to measure the detection
+- **Injection and recovery**: steps and top-hat pulses injected into real light curves
+  at the crossing date (a scaled SN 1987A light-curve shape is left for a later version), to measure the detection
   efficiency and turn a null result into an upper limit.
 
 ## Steps
