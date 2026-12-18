@@ -18,6 +18,8 @@ import pyarrow.parquet as pq
 from astropy.table import Column, MaskedColumn, Table
 from numpy.typing import NDArray
 
+from dyson_swarm_search.progress import Progress
+
 QueryRunner = Callable[[str], Table]
 Downloader = Callable[[str], bytes]
 EpochFetcher = Callable[[list[int], str], dict[int, Table]]
@@ -36,9 +38,6 @@ _logged_in = False
 # requests" (Gaia Bulletin #12, December 2026). One source per call also caches each
 # light curve as soon as it arrives, so a failure loses at most the one in progress.
 EPOCH_BATCH_SIZE: Final = 1
-# When stderr is not a terminal (a run log), progress is printed every this many light
-# curves instead of being redrawn in place.
-_PROGRESS_LINE_INTERVAL: Final = 25
 
 _OVERLOAD_STATUS = re.compile(r"\b(429|502|503|504)\b")
 
@@ -252,21 +251,15 @@ def cached_epoch_photometry(
         )
     if missing:
         folder.mkdir(parents=True, exist_ok=True)
+        # A single light curve, fetched inside another loop, would only clutter its bar.
+        progress = Progress("Light curves downloaded", len(missing)) if len(missing) > 1 else None
         for done in range(0, len(missing), EPOCH_BATCH_SIZE):
             batch = missing[done : done + EPOCH_BATCH_SIZE]
             for source_id, table in fetcher(batch, data_release).items():
                 write_parquet(table, paths[source_id], {"data_release": data_release})
-            report_progress(done + len(batch), len(missing))
+            if progress is not None:
+                progress.advance(len(batch))
     return {source_id: path for source_id, path in paths.items() if path.exists()}
-
-
-def report_progress(done: int, total: int) -> None:
-    """Show how many light curves were downloaded, redrawn in place on a terminal."""
-    message = f"Light curves downloaded: {done}/{total}"
-    if sys.stderr.isatty():
-        print(f"\r{message}", end="\n" if done == total else "", file=sys.stderr, flush=True)
-    elif done == total or done % _PROGRESS_LINE_INTERVAL == 0:
-        print(message, file=sys.stderr, flush=True)
 
 
 def cache_size_bytes(cache_dir: Path) -> int:

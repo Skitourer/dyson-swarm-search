@@ -32,6 +32,7 @@ flowchart LR
 | `wow_signal` | Champs du signal Wow!, ellipsoïde SETI inverse, probabilité de hasard, profils de rougissement ([plan](wow-signal-plan.md)) | oui |
 | `config` | Variables d'environnement | lit l'environnement |
 | `archive` | Gaia TAP et DataLink via astroquery, TAP du GAVO (amendement de l'ADR 0002), tables VizieR et résolution de noms CDS, cache Parquet | réseau, fichiers |
+| `progress` | Barres d'avancement des longs téléchargements et calculs, avec le temps restant | écrit sur stderr |
 | `cli` | Ligne de commande | orchestration |
 
 Les modules purs portent la science et concentrent les tests ; `archive` est testé avec des
@@ -153,6 +154,13 @@ comme le conseille l'archive tant que son serveur DataLink est surchargé (Gaia 
 n° 12, décembre 2026). Chaque courbe est mise en cache dès son arrivée : une relance après
 un échec reprend là où elle s'était arrêtée, et la commande affiche combien de courbes
 ont été téléchargées.
+
+Les longs téléchargements et calculs affichent une barre d'avancement sur stderr avec le
+temps restant estimé : redessinée sur place dans un terminal (au plus cinq fois par
+seconde), une ligne tous les 5 % du travail (et au moins tous les 25 éléments) dans un
+fichier journal. Le scoring compte les courbes de lumière à mesure qu'elles reviennent
+des processus de calcul, si bien que la barre ne coûte aucun temps de calcul ;
+`injection-recovery` compte les courbes sans injection et chaque swarm de la grille.
 
 Quand l'archive est surchargée (HTTP 429 ou erreur de passerelle 5xx) ou coupe la
 connexion, les requêtes et téléchargements sont relancés après 30, 60, 120, 240 et 480 s

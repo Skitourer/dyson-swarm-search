@@ -137,7 +137,10 @@ def test_cli_prints_an_efficiency_grid(
     monkeypatch.setattr(cli, "score_light_curve", quick_score)
     command = ["injection-recovery", "D", "--alpha", "0.5", "--size", "14"]
     assert cli.main([*command, "--workers", "1"]) == 0
-    output = capsys.readouterr().out.splitlines()
+    captured = capsys.readouterr()
+    # 14 uninjected curves, then 14 per grid cell for two seeds: 14 * (1 + 2 * 36).
+    assert "D: light curves scored: 1022/1022 (100 %)" in captured.err
+    output = captured.out.splitlines()
     saved = [Path(line.removeprefix("Results saved to ")) for line in output[-2:]]
     lines = output[:-2]
     assert lines[0] == "14 control light curves of candidate D"

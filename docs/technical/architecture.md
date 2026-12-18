@@ -32,6 +32,7 @@ flowchart LR
 | `wow_signal` | Wow! signal fields, inverse SETI ellipsoid, chance probability, reddening profiles ([plan](wow-signal-plan.md)) | yes |
 | `config` | Environment variables | reads the environment |
 | `archive` | Gaia TAP and DataLink through astroquery, GAVO TAP (ADR 0002 amendment), VizieR tables and CDS name resolution, Parquet cache | network, files |
+| `progress` | Progress bars of long downloads and computations, with the time left | writes to stderr |
 | `cli` | Command line | orchestration |
 
 Pure modules hold the science and get most tests; `archive` is tested with fakes, never
@@ -142,6 +143,12 @@ Light curves are requested one source at a time, without parallel requests, as t
 archive advises while its DataLink server is under heavy load (Gaia Bulletin #12,
 December 2026). Each light curve is cached as soon as it arrives, so a rerun after a
 failure resumes where it stopped, and the command shows how many were downloaded.
+
+Long downloads and computations show a progress bar on stderr with the estimated time
+left: redrawn in place on a terminal (at most five times a second), one line every 5 %
+of the work (and at least every 25 items) in a log file. Scoring counts the light curves
+as they come back from the worker processes, so the bar costs no computing time;
+`injection-recovery` counts the uninjected curves and every swarm of the grid.
 
 When the archive is overloaded (HTTP 429 or a 5xx gateway error) or resets the
 connection, queries and downloads are retried after 30, 60, 120, 240 and 480 s before
