@@ -12,7 +12,7 @@ covers every star for the first time:
 - **SN 1987A SETI ellipsoid**: a change in the light curve of stars at the date a signal
   synchronised with SN 1987A would reach Earth from them
   ([plan](docs/technical/seti-ellipsoid-plan.md),
-  [pre-registration](docs/technical/seti-ellipsoid-pre-registration.md), version 1
+  [pre-registration](docs/technical/seti-ellipsoid-pre-registration.md) version 2; version 1
   archived on Zenodo: [10.5281/zenodo.25373846](https://doi.org/10.5281/zenodo.25373846)).
 
 An exploratory third strand looks at the Gaia stars and the gas of the two fields of the
