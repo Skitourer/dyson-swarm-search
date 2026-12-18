@@ -248,10 +248,19 @@ _ELLIPSOID_COLUMNS = (
     "g.parallax_over_error",
     "g.ruwe",
     "g.phot_g_mean_mag",
+    "g.phot_bp_mean_mag",
+    "g.phot_rp_mean_mag",
     "g.bp_rp",
     "g.phot_g_n_obs",
     "g.ecl_lat",
 )
+
+
+def _excess_factor_column(schema: str) -> str:
+    """Return the BP/RP excess factor column, recomputed where the release drops it."""
+    if schema in _SCHEMAS_LINKED_THROUGH_DR3:
+        return _EXCESS_FACTOR_FROM_FLUXES
+    return "g.phot_bp_rp_excess_factor"
 
 
 def ellipsoid_targets_query(
@@ -279,7 +288,13 @@ def ellipsoid_targets_query(
         raise ValueError("top must be positive")
     distance = f"({1000.0 * LIGHT_YEARS_PER_PARSEC!r} / g.parallax)"
     delay, slope = _crossing_delay_expressions(event, distance)
-    columns = ",\n       ".join((*_ELLIPSOID_COLUMNS, f"{delay} AS crossing_delay_year"))
+    columns = ",\n       ".join(
+        (
+            *_ELLIPSOID_COLUMNS,
+            _excess_factor_column(checked_schema),
+            f"{delay} AS crossing_delay_year",
+        )
+    )
     return (
         f"SELECT TOP {top} {columns}\n"
         f"FROM {checked_schema}.gaia_source AS g\n"
@@ -289,6 +304,40 @@ def ellipsoid_targets_query(
         f"  AND 2.0 * {slope} * {distance} / g.parallax_over_error <= "
         f"{max_delay_year - min_delay_year!r}\n"
         "ORDER BY g.source_id"
+    )
+
+
+def matched_pool_query(target: StarProperties, schema: str, top: int = 200) -> str:
+    """Return candidate matched stars of one SETI ellipsoid target, in random order.
+
+    SETI pre-registration version 2, matched pool: the swarm control-sample tolerances in
+    G, BP - RP, number of G transits and ecliptic latitude, parallax over error >= 10 and
+    RUWE <= 1.4. Rows come in ``random_index`` order, an unbiased subset when more stars
+    match; the excess-factor tolerance and the crossing date outside the window are
+    checked locally, where the random draw among the rows also happens.
+    """
+    checked_schema = _checked_schema(schema)
+    if top <= 0:
+        raise ValueError("top must be positive")
+    limits = MatchTolerance()
+    fewest_obs = target.n_obs * (1 - limits.n_obs_fraction)
+    most_obs = target.n_obs * (1 + limits.n_obs_fraction)
+    latitude = target.ecliptic_latitude_deg
+    columns = ",\n       ".join((*_ELLIPSOID_COLUMNS, _excess_factor_column(checked_schema)))
+    return (
+        f"SELECT TOP {top} {columns}\n"
+        f"FROM {checked_schema}.gaia_source AS g\n"
+        f"WHERE g.phot_g_mean_mag BETWEEN {target.g_mag - limits.g_mag:.4f} "
+        f"AND {target.g_mag + limits.g_mag:.4f}\n"
+        f"  AND g.bp_rp BETWEEN {target.bp_rp - limits.bp_rp:.4f} "
+        f"AND {target.bp_rp + limits.bp_rp:.4f}\n"
+        f"  AND g.phot_g_n_obs BETWEEN {fewest_obs:.1f} AND {most_obs:.1f}\n"
+        f"  AND g.ecl_lat BETWEEN {latitude - limits.ecliptic_latitude_deg:.4f} "
+        f"AND {latitude + limits.ecliptic_latitude_deg:.4f}\n"
+        f"  AND g.parallax_over_error >= {MINIMUM_PARALLAX_OVER_ERROR!r}\n"
+        f"  AND g.ruwe <= {MAX_RUWE:.3f}\n"
+        f"  AND g.source_id <> {target.source_id}\n"
+        "ORDER BY g.random_index"
     )
 
 

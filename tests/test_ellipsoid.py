@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 from astropy.time import Time
 
-from dyson_swarm_search.adql import ellipsoid_targets_query
+from dyson_swarm_search.adql import ellipsoid_targets_query, matched_pool_query
+from dyson_swarm_search.control_sample import StarProperties
 from dyson_swarm_search.ellipsoid import (
     DAYS_PER_JULIAN_YEAR,
     DR4_END_GAIA_TIME,
@@ -25,6 +26,7 @@ from dyson_swarm_search.ellipsoid import (
     delay_window_year,
     distance_from_parallax_pc,
     julian_epoch,
+    outside_window,
     within_window,
 )
 
@@ -249,3 +251,52 @@ def test_adql_query_rejects_invalid_arguments(
 
 def test_julian_epoch_of_gaia_time_zero() -> None:
     assert julian_epoch([0.0, DAYS_PER_JULIAN_YEAR]).tolist() == [2010.0, 2011.0]
+
+
+def test_outside_window_needs_the_whole_interval_outside() -> None:
+    dates = CrossingDates(
+        gaia_time_day=np.array(
+            [
+                DR4_START_GAIA_TIME - 300.0,  # 2 sigma = 200 days, ends before the window
+                DR4_START_GAIA_TIME - 50.0,  # interval overlaps the start
+                (DR4_START_GAIA_TIME + DR4_END_GAIA_TIME) / 2,  # inside
+                DR4_END_GAIA_TIME + 300.0,  # starts after the window
+                float("nan"),  # unknown crossing
+            ]
+        ),
+        uncertainty_day=np.full(5, 100.0),
+    )
+    assert outside_window(dates).tolist() == [True, False, False, True, False]
+    with pytest.raises(ValueError, match="positive length"):
+        outside_window(dates, DR4_END_GAIA_TIME, DR4_START_GAIA_TIME)
+
+
+def test_ellipsoid_query_recomputes_the_excess_factor_in_dr4() -> None:
+    dr4 = ellipsoid_targets_query(SN_1987A, "gaiadr4", 20.0, 30.0)
+    dr3 = ellipsoid_targets_query(SN_1987A, "gaiadr3", 20.0, 30.0)
+    assert "g.phot_bp_mean_flux + g.phot_rp_mean_flux" in dr4
+    assert "g.phot_bp_rp_excess_factor" in dr3
+    assert "g.phot_bp_mean_mag" in dr4
+
+
+def test_matched_pool_query_applies_the_tolerances_in_random_order() -> None:
+    target = StarProperties(
+        source_id=42,
+        g_mag=15.0,
+        bp_rp=1.0,
+        n_obs=400.0,
+        ecliptic_latitude_deg=-30.0,
+        corrected_excess_factor=0.0,
+    )
+    query = matched_pool_query(target, "gaiadr4")
+    assert query.startswith("SELECT TOP 200 ")
+    assert "g.phot_g_mean_mag BETWEEN 14.5000 AND 15.5000" in query
+    assert "g.bp_rp BETWEEN 0.8000 AND 1.2000" in query
+    assert "g.phot_g_n_obs BETWEEN 320.0 AND 480.0" in query
+    assert "g.ecl_lat BETWEEN -35.0000 AND -25.0000" in query
+    assert "g.parallax_over_error >= 10.0" in query
+    assert "g.ruwe <= 1.400" in query
+    assert "g.source_id <> 42" in query
+    assert query.endswith("ORDER BY g.random_index")
+    with pytest.raises(ValueError, match="top"):
+        matched_pool_query(target, "gaiadr4", top=0)

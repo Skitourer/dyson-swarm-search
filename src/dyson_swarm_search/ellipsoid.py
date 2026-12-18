@@ -226,6 +226,26 @@ def within_window(
     )
 
 
+def outside_window(
+    dates: CrossingDates,
+    start_gaia_time: float = DR4_START_GAIA_TIME,
+    end_gaia_time: float = DR4_END_GAIA_TIME,
+    sigmas: float = WINDOW_SIGMAS,
+) -> BoolArray:
+    """Whether each crossing date +/- ``sigmas`` uncertainties lies entirely outside the window.
+
+    Undefined dates are never outside: a star whose crossing is unknown cannot serve as a
+    star known not to cross.
+    """
+    if end_gaia_time <= start_gaia_time or sigmas < 0.0:
+        raise ValueError("the window must have positive length and sigmas be non-negative")
+    margin = sigmas * dates.uncertainty_day
+    with np.errstate(invalid="ignore"):
+        return (dates.gaia_time_day + margin < start_gaia_time) | (
+            dates.gaia_time_day - margin > end_gaia_time
+        )
+
+
 def delay_window_year(
     event: SourceEvent,
     start_gaia_time: float = DR4_START_GAIA_TIME,

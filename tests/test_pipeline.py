@@ -2,6 +2,7 @@
 
 import urllib.request
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from typing import ClassVar, cast
@@ -9,11 +10,12 @@ from typing import ClassVar, cast
 import numpy as np
 import pyarrow.parquet as pq
 import pytest
-from astropy.table import Table
+from astropy.table import Table, vstack
 
-from dyson_swarm_search import archive, cli
+from dyson_swarm_search import archive, change_point, cli, seti_commands
 from dyson_swarm_search.candidates import candidate_by_label
 from dyson_swarm_search.ellipsoid import (
+    GAIA_TIME_ZERO_JD,
     LIGHT_YEARS_PER_PARSEC,
     SN_1987A,
     angular_separation_rad,
@@ -459,3 +461,79 @@ def test_gavo_query_flattens_arrays_and_reports_refusals(monkeypatch: pytest.Mon
     assert b"QUERY=SELECT+1" in sent[0]
     with pytest.raises(archive.ArchiveUnavailableError, match="refused"):
         archive.run_gavo_query("SELECT 2")
+
+
+def _seti_rows(source_ids: list[int], delay_year: float, ruwe: float = 1.0) -> Table:
+    """Fictitious Gaia DR4 rows of stars that all match each other, at one crossing delay."""
+    size = len(source_ids)
+    parallax = _parallax_for_delay(delay_year, 100.0, -50.0)
+    return Table(
+        {
+            "source_id": source_ids,
+            "ra": np.full(size, 100.0),
+            "dec": np.full(size, -50.0),
+            "parallax": np.full(size, parallax),
+            "parallax_error": np.full(size, parallax / 5_000.0),
+            "parallax_over_error": np.full(size, 5_000.0),
+            "ruwe": np.full(size, ruwe),
+            "phot_g_mean_mag": np.full(size, 15.0),
+            "phot_bp_mean_mag": np.full(size, 17.0),
+            "phot_rp_mean_mag": np.full(size, 14.5),
+            "bp_rp": np.full(size, 2.5),
+            "phot_g_n_obs": np.full(size, 400.0),
+            "ecl_lat": np.full(size, -30.0),
+            "phot_bp_rp_excess_factor": np.full(size, 1.4066),
+        }
+    )
+
+
+def test_cli_seti_pool_never_fetches_a_target(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    # Fictitious epochs span Gaia times 0 to 2000 days; a crossing about 1750 days after
+    # the Gaia time zero lies in the DR4 window with enough epochs on each side.
+    crossing_delay = (1750.0 - (SN_1987A.earth_epoch_jd - GAIA_TIME_ZERO_JD)) / 365.25
+    targets = [11, 12]
+    candidates = list(range(100, 130))
+    fetched: list[int] = []
+
+    def fake_run(adql: str) -> Table:
+        if "random_index" in adql:
+            return _seti_rows(candidates, crossing_delay + 40.0)
+        return vstack(
+            [_seti_rows(targets, crossing_delay), _seti_rows([13], crossing_delay, ruwe=2.0)]
+        )
+
+    def fake_fetch(source_ids: list[int], data_release: str) -> dict[int, Table]:
+        fetched.extend(source_ids)
+        return {source_id: make_epoch_table(source_id, rng) for source_id in source_ids}
+
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("DSS_GAIA_SCHEMA", "gaiadr4")
+    monkeypatch.setattr(archive, "run_gaia_query", fake_run)
+    monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
+
+    # The periodogram dominates the run time and plays no part in what is tested here.
+    def no_periodicity(_times: object, _flux: object) -> float:
+        return 0.0
+
+    monkeypatch.setattr(change_point, "periodicity_power", no_periodicity)
+    # Worker processes would not see the patch; threads share it.
+    monkeypatch.setattr(seti_commands, "ProcessPoolExecutor", ThreadPoolExecutor)
+    exit_code = cli.main(["seti-pool", "--null-rate"])
+    output = capsys.readouterr().out
+    assert "2 sampled targets; matched pool of 8 stars (0 targets with fewer than 4)" in output
+    assert "Null-rate criterion on" in output
+    assert exit_code in {0, 4}
+    assert not set(fetched) & {11, 12, 13}
+    # Candidates whose random epochs leave too few after the crossing are fetched, then rejected.
+    assert len(set(fetched)) >= 8
+    (saved,) = (tmp_path / "results").glob("seti-pool-*.csv")
+    assert (
+        saved.read_text(encoding="utf-8")
+        .splitlines()[0]
+        .startswith("target_id,crossing_gaia_time,half_width_day,pool_ids,rejected")
+    )

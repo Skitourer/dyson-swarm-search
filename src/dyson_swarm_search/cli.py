@@ -87,6 +87,7 @@ from dyson_swarm_search.replication import (
     published_source_ids,
 )
 from dyson_swarm_search.results import ControlResult, write_results, write_table
+from dyson_swarm_search.seti_commands import run_seti_pool
 from dyson_swarm_search.variability import LightCurve, VariabilityScore, score_light_curve
 from dyson_swarm_search.verdict import (
     DEFAULT_ALPHA,
@@ -264,6 +265,17 @@ def _parser() -> argparse.ArgumentParser:
         help="crossing-date uncertainties kept inside the window (pre-registered value: 2)",
     )
     ellipsoid_command.set_defaults(handler=_select_ellipsoid_targets)
+
+    seti_pool = commands.add_parser(
+        "seti-pool",
+        help="draw and fetch the SETI matched pool (pre-registration v2), never a target",
+    )
+    seti_pool.add_argument(
+        "--null-rate",
+        action="store_true",
+        help="then check the pre-registered null-rate criterion on the pool",
+    )
+    seti_pool.set_defaults(handler=_draw_seti_pool)
 
     replication = commands.add_parser(
         "replicate-nilipour",
@@ -938,6 +950,10 @@ def _nilipour_targets(event: NilipourEvent, settings: Settings) -> list[int]:
     )
     kept = nilipour_selection(delay, rows["r_lo_photogeo"], rows["r_hi_photogeo"], bounds)
     return sorted(int(source_id) for source_id in rows["source_id"][kept])
+
+
+def _draw_seti_pool(arguments: argparse.Namespace, settings: Settings) -> int:
+    return run_seti_pool(arguments.null_rate, settings)
 
 
 def _replicate_nilipour(_arguments: argparse.Namespace, settings: Settings) -> int:

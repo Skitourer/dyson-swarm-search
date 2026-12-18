@@ -81,6 +81,16 @@ It resolves the four supernova names with CDS Sesame, downloads their published 
 from VizieR (J/AJ/166/79) once, prints the count per supernova next to the published one
 and the overlap of source ids, and exits with code 4 when the two sets differ.
 
+To draw the matched pool of the SETI pre-registration (version 2) and check its null rate,
+without ever fetching a target light curve (about 2,000 light curves, a day of downloads
+that resume from the cache):
+
+```bash
+DSS_GAIA_SCHEMA=gaiadr4 uv run dyson-swarm-search seti-pool --null-rate
+```
+
+It exits with code 4 when the null-rate criterion fails.
+
 ## Wow! signal fields
 
 Exploratory strand (ADR 0007): Gaia DR3 stars of the two fields of the 1977 Wow! signal,

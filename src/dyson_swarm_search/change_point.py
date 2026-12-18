@@ -107,33 +107,50 @@ def _has_enough_epochs(times_day: FloatArray, split_day: float) -> bool:
     return min(after, len(times_day) - after) >= MINIMUM_EPOCHS_PER_SIDE
 
 
-@dataclass(frozen=True, slots=True)
-class _SplitTable:
-    """Statistics of every candidate split of one light curve, computed once."""
+def _epochs_after(times_day: FloatArray, dates: FloatArray | float) -> NDArray[np.int64]:
+    """Count the epochs at or after each date: two dates with the same count split alike."""
+    times = np.sort(times_day)
+    return len(times) - np.searchsorted(times, dates, side="left")
 
+
+@dataclass(frozen=True, slots=True)
+class SplitTable:
+    """Statistics of every candidate split of one light curve, computed once.
+
+    A window is then read from the table without new statistics: a date splits the light
+    curve exactly as the candidate split between the same two epochs, so the split at a
+    window's center is the row with the same number of epochs after it.
+    """
+
+    times_day: FloatArray
     splits: FloatArray
+    epochs_after: NDArray[np.int64]
     rows: FloatArray
 
     @classmethod
     def of(
         cls, light_curve: LightCurve, center_day: float = 0.0, half_width_day: float = np.inf
-    ) -> "_SplitTable":
+    ) -> "SplitTable":
         """Statistics of the candidate splits within center +/- half_width (all by default)."""
-        splits = candidate_splits(light_curve.times_day)
-        splits = splits[np.abs(splits - center_day) <= half_width_day]
+        times = np.asarray(light_curve.times_day, dtype=np.float64)
+        splits = candidate_splits(times)
+        after = _epochs_after(times, splits)
+        keep = (np.abs(splits - center_day) <= half_width_day) | (
+            after == _epochs_after(times, center_day)
+        )
+        splits, after = splits[keep], after[keep]
         rows = np.array(
             [astuple(split_statistics(light_curve, split)) for split in splits],
             dtype=np.float64,
         ).reshape(len(splits), len(STATISTIC_NAMES))
-        return cls(splits, rows)
+        return cls(times, splits, after, rows)
 
-    def window(
-        self, light_curve: LightCurve, center_day: float, half_width_day: float
-    ) -> ChangeStatistics:
-        rows = self.rows[np.abs(self.splits - center_day) <= half_width_day]
-        if _has_enough_epochs(light_curve.times_day, center_day):
-            center_row = np.array([astuple(split_statistics(light_curve, center_day))])
-            rows = np.vstack([rows, center_row])
+    def window(self, center_day: float, half_width_day: float) -> ChangeStatistics:
+        """Largest change of each statistic over the splits of one window, center included."""
+        inside = (np.abs(self.splits - center_day) <= half_width_day) | (
+            self.epochs_after == _epochs_after(self.times_day, center_day)
+        )
+        rows = self.rows[inside]
         if len(rows) == 0:
             return ChangeStatistics(*([float("nan")] * len(STATISTIC_NAMES)))
         largest = [
@@ -141,6 +158,18 @@ class _SplitTable:
             for column in rows.T
         ]
         return ChangeStatistics(*largest)
+
+
+def has_usable_split(light_curve: LightCurve, center_day: float, half_width_day: float) -> bool:
+    """Whether a split within ``center +/- half_width`` leaves enough epochs on each side."""
+    if half_width_day < 0:
+        raise ValueError("half_width_day must be non-negative")
+    times = np.asarray(light_curve.times_day, dtype=np.float64)
+    splits = candidate_splits(times)
+    return bool(
+        np.any(np.abs(splits - center_day) <= half_width_day)
+        or _has_enough_epochs(times, center_day)
+    )
 
 
 def window_statistics(
@@ -153,9 +182,7 @@ def window_statistics(
     """
     if half_width_day < 0:
         raise ValueError("half_width_day must be non-negative")
-    return _SplitTable.of(light_curve, center_day, half_width_day).window(
-        light_curve, center_day, half_width_day
-    )
+    return SplitTable.of(light_curve, center_day, half_width_day).window(center_day, half_width_day)
 
 
 def placebo_centers(times_day: ArrayLike, crossing_day: float, half_width_day: float) -> FloatArray:
@@ -226,13 +253,19 @@ def placebo_comparison(
     light_curve: LightCurve, crossing_day: float, half_width_day: float
 ) -> PlaceboComparison:
     """Statistics of the crossing window and of every placebo window of the same star."""
+    return placebo_comparison_from_table(SplitTable.of(light_curve), crossing_day, half_width_day)
+
+
+def placebo_comparison_from_table(
+    table: SplitTable, crossing_day: float, half_width_day: float
+) -> PlaceboComparison:
+    """Placebo comparison from a precomputed table of every split of the star."""
     if half_width_day < 0:
         raise ValueError("half_width_day must be non-negative")
-    table = _SplitTable.of(light_curve)
-    target = table.window(light_curve, crossing_day, half_width_day)
+    target = table.window(crossing_day, half_width_day)
     placebos = tuple(
-        table.window(light_curve, center, half_width_day)
-        for center in placebo_centers(light_curve.times_day, crossing_day, half_width_day)
+        table.window(center, half_width_day)
+        for center in placebo_centers(table.times_day, crossing_day, half_width_day)
     )
     return PlaceboComparison(target, placebos)
 
@@ -242,6 +275,13 @@ def placebo_p_values(
 ) -> dict[str, float]:
     """Per statistic, how rarely placebo windows of the same star change at least as much."""
     return placebo_comparison(light_curve, crossing_day, half_width_day).p_values()
+
+
+def reference_p_values(
+    target: ChangeStatistics, references: Sequence[ChangeStatistics]
+) -> dict[str, float]:
+    """Per statistic, (k + 1) / (N + 1) of a window against precomputed reference windows."""
+    return _p_values(target, references)
 
 
 def matched_star_p_values(

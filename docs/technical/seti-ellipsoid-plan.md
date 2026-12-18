@@ -134,6 +134,15 @@ One pull request per step:
    σ = half the window half-width (the crossing date's own σ), truncated to the crossing
    window, so the two-seed stability check tests the dependence on the unknown true date.
 
+   Matched pool of version 2 (`seti-pool`): it is drawn for the first 500 targets of the
+   pre-registered order, before any target light curve; a target later dropped by the
+   quality rules is replaced by the next one, whose 4 matched stars are drawn then, with
+   the same generator. The candidates of a target are the first 200 matching stars in the
+   archive's `random_index` order, then shuffled by the generator; at most 12 are fetched
+   per target, so a target whose candidates mostly fail the quality rules gets fewer pool
+   stars, which is reported. Pseudo-targets without any placebo window cannot be flagged
+   and are left out of the null-rate criterion.
+
 ## Pitfalls
 
 - Gaia samples irregularly along its scanning law: a crossing date near a gap or near a
