@@ -4,7 +4,7 @@ import argparse
 import dataclasses
 import os
 import sys
-from collections.abc import Callable, Generator, Sequence
+from collections.abc import Callable, Generator, Iterable, Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from functools import partial
@@ -67,6 +67,7 @@ from dyson_swarm_search.injection import (
     EFFICIENCY_TOLERANCE,
     EXCLUSION_EFFICIENCY,
     Mapper,
+    Scorer,
     Swarm,
     crossing_time_day,
     detection_efficiency,
@@ -78,6 +79,7 @@ from dyson_swarm_search.positive_controls import (
     ReferenceClass,
     class_medians,
 )
+from dyson_swarm_search.progress import Progress, tracked
 from dyson_swarm_search.replication import (
     NILIPOUR_EVENTS,
     NILIPOUR_TOTAL,
@@ -502,7 +504,8 @@ def _control_result(
     if curve is None or len(light_curves) < 2:
         print(f"{candidate.label:<5}  no epoch photometry to compare", file=sys.stderr)
         return None
-    with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+    progress = Progress(f"{candidate.label}: control light curves scored", len(light_curves))
+    with _scoring_mapper(arguments.workers, len(light_curves), progress) as mapper:
         controls = list(mapper(score_light_curve, light_curves.values()))
     score = score_light_curve(curve)
     interval = color_slope_interval(curve.bp_flux, curve.rp_flux)
@@ -563,7 +566,8 @@ def _check_negative_controls(arguments: argparse.Namespace, settings: Settings) 
             print(f"{candidate.label:<5}  too few control light curves", file=sys.stderr)
             exit_code = 1
             continue
-        with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+        progress = Progress(f"{candidate.label}: control light curves scored", len(light_curves))
+        with _scoring_mapper(arguments.workers, len(light_curves), progress) as mapper:
             scores = list(mapper(score_light_curve, light_curves))
         rate = false_positive_rate(scores)
         limit = false_positive_limit(len(scores))
@@ -620,7 +624,12 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
     control_ids = _control_ids(target, settings, arguments.size, MatchTolerance())
     light_curves = list(_light_curves_by_source(control_ids, settings).values())
     print(f"{len(light_curves)} control light curves of candidate {candidate.label}")
-    with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+    # The uninjected curves, then every swarm of the grid for each of the two seeds.
+    grid_cells = len(_COVERING_FRACTIONS) * len(_ELEMENT_AREA_RATIOS)
+    progress = Progress(
+        f"{candidate.label}: light curves scored", len(light_curves) * (1 + 2 * grid_cells)
+    )
+    with _scoring_mapper(arguments.workers, len(light_curves), progress) as mapper:
         reference = list(mapper(score_light_curve, light_curves))
         # A second seed checks that the grid does not depend on the random draws.
         grid, other_seed_grid = (
@@ -703,15 +712,26 @@ def _efficiency_grid(
 
 
 @contextmanager
-def _scoring_mapper(workers: int, task_count: int) -> Generator[Mapper]:
-    """Yield the built-in map for one worker, else the map of a process pool."""
+def _scoring_mapper(workers: int, task_count: int, progress: Progress) -> Generator[Mapper]:
+    """Yield a map that scores in a process pool (or in place for one worker).
+
+    ``task_count`` is the number of curves per call, which sizes the chunks; ``progress``
+    counts every curve scored, over all calls.
+    """
     if workers == 1:
-        yield map
+        yield _tracked_mapper(map, progress)
         return
     # A few chunks per worker balance the load without paying one round trip per curve.
     chunk_size = max(1, task_count // (4 * workers))
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        yield partial(pool.map, chunksize=chunk_size)
+        yield _tracked_mapper(partial(pool.map, chunksize=chunk_size), progress)
+
+
+def _tracked_mapper(mapper: Mapper, progress: Progress) -> Mapper:
+    def scores(score: Scorer, curves: Iterable[LightCurve]) -> Iterator[VariabilityScore]:
+        return tracked(mapper(score, curves), progress)
+
+    return scores
 
 
 def _light_curves_by_source(source_ids: list[int], settings: Settings) -> dict[int, LightCurve]:
@@ -749,7 +769,8 @@ def _check_positive_controls(arguments: argparse.Namespace, settings: Settings) 
     light_curves = _light_curves_by_source(
         [source_id for ids in ids_by_class.values() for source_id in ids], settings
     )
-    with _scoring_mapper(arguments.workers, len(light_curves)) as mapper:
+    progress = Progress("Reference light curves scored", len(light_curves))
+    with _scoring_mapper(arguments.workers, len(light_curves), progress) as mapper:
         scores = dict(
             zip(light_curves, mapper(score_light_curve, light_curves.values()), strict=True)
         )

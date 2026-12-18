@@ -43,6 +43,7 @@ from dyson_swarm_search.ellipsoid_sampling import (
     shuffled,
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
+from dyson_swarm_search.progress import Progress, tracked
 from dyson_swarm_search.results import write_table
 from dyson_swarm_search.variability import LightCurve
 
@@ -119,6 +120,7 @@ def draw_matched_pool(settings: Settings) -> tuple[list[TargetWindow], list[Pool
     windows: list[TargetWindow] = []
     draws: list[PoolDraw] = []
     taken: set[int] = set()
+    progress = Progress("Targets drawn", min(len(order), TARGET_SAMPLE_SIZE))
     for source_id in order[:TARGET_SAMPLE_SIZE]:
         index = index_of[int(source_id)]
         window = TargetWindow(int(source_id), float(crossing[index]), float(half_width[index]))
@@ -127,11 +129,12 @@ def draw_matched_pool(settings: Settings) -> tuple[list[TargetWindow], list[Pool
             candidates = _candidates(rows, index, settings)
         except ValueError as error:
             draws.append(PoolDraw(window.source_id, (), ((window.source_id, str(error)),)))
+            progress.advance()
             continue
         draws.append(
             draw_pool_stars(window.source_id, candidates, rng, taken, _pool_check(window, settings))
         )
-        archive.report_progress(len(draws), min(len(order), TARGET_SAMPLE_SIZE))
+        progress.advance()
     return windows, draws
 
 
@@ -179,7 +182,9 @@ def _check_null_rate(windows: list[TargetWindow], draws: list[PoolDraw], setting
     # Every split of every pool star is computed once, in parallel: the periodogram takes
     # about 0.2 s per half light curve, hours for the whole pool on one core.
     with ProcessPoolExecutor() as executor:
-        tables = dict(zip(stars, executor.map(SplitTable.of, curves, chunksize=8), strict=True))
+        splits = executor.map(SplitTable.of, curves, chunksize=8)
+        progress = Progress("Pool light curves split", len(curves))
+        tables = dict(zip(stars, tracked(splits, progress), strict=True))
     # A pseudo-target without placebo window can never be flagged and has no level to
     # compare with; it is reported and left out of the criterion.
     outcomes = [

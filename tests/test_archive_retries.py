@@ -150,19 +150,3 @@ def test_light_curves_are_fetched_one_by_one_and_cached_at_once(
     assert requests[3:] == [[3], [4]]  # the rerun resumes after the cached curves
     assert sorted(paths) == [1, 2, 3, 4]
     assert "Light curves downloaded: 2/2" in capsys.readouterr().err
-
-
-def test_progress_is_redrawn_on_a_terminal_and_sparse_in_a_log(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    for done in range(1, 51):
-        archive.report_progress(done, 50)
-    log_lines = capsys.readouterr().err.splitlines()
-    assert log_lines == ["Light curves downloaded: 25/50", "Light curves downloaded: 50/50"]
-
-    monkeypatch.setattr("sys.stderr.isatty", lambda: True)
-    archive.report_progress(1, 2)
-    archive.report_progress(2, 2)
-    assert capsys.readouterr().err == (
-        "\rLight curves downloaded: 1/2\rLight curves downloaded: 2/2\n"
-    )
