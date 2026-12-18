@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.14.0](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.13.1...dyson-swarm-search-v0.14.0) (2026-12-18)
+
+
+### Features
+
+* draw and fetch the SETI matched pool and check its null rate ([#78](https://github.com/Skitourer/gaia-technosignatures/issues/78)) ([23d2694](https://github.com/Skitourer/gaia-technosignatures/commit/23d269480b65d7592dc9961f0e374b7401e795b3))
+* progress bars with time left for long downloads and computations ([#80](https://github.com/Skitourer/gaia-technosignatures/issues/80)) ([6809c66](https://github.com/Skitourer/gaia-technosignatures/commit/6809c66e11d29ad4297694bde944609b6ec695ec))
+
+
+### Bug Fixes
+
+* injection-recovery exits 1 when a pass criterion fails ([#81](https://github.com/Skitourer/gaia-technosignatures/issues/81)) ([0d576f1](https://github.com/Skitourer/gaia-technosignatures/commit/0d576f19e48f7f8cf68bb60eeabea2b822403e7d))
+* progress logs a line every 5 % or every minute, not every 25 items ([#82](https://github.com/Skitourer/gaia-technosignatures/issues/82)) ([65bd287](https://github.com/Skitourer/gaia-technosignatures/commit/65bd2879ce3345f28e1b55b2e7a076bb6b9b6406))
+
+
+### Documentation
+
+* add the Zenodo DOI of SETI pre-registration version 2 ([#76](https://github.com/Skitourer/gaia-technosignatures/issues/76)) ([3054ae3](https://github.com/Skitourer/gaia-technosignatures/commit/3054ae39c2074ee7158fdfa8adb459716d4ad407))
+* project overview, status and light-curve pages ([#79](https://github.com/Skitourer/gaia-technosignatures/issues/79)) ([8484639](https://github.com/Skitourer/gaia-technosignatures/commit/8484639ec804ae24f6998cea35db8d513e640135))
+
 ## [0.13.1](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.13.0...dyson-swarm-search-v0.13.1) (2026-12-18)
 
 
