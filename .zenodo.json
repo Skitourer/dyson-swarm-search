@@ -1,9 +1,9 @@
 {
-  "title": "gaia-technosignatures: pre-registered searches for partial Dyson swarms and SN 1987A SETI ellipsoid signals in Gaia DR4 epoch photometry",
+  "title": "gaia-technosignatures: pre-registered searches for partial Dyson swarms and SN 1987A SETI ellipsoid signals in Gaia DR4 epoch photometry, and an exploratory look at the Wow! signal fields",
   "upload_type": "software",
-  "description": "Research code and pre-registrations of two technosignature searches in Gaia DR4 epoch photometry: partial Dyson swarms, combining WISE infrared excess with dimming-only, aperiodic and grey variability (docs/technical/pre-registration.md); and changes in the light curves of stars at their crossing date of the SN 1987A SETI ellipsoid (docs/technical/seti-ellipsoid-pre-registration.md). Python package and command: dyson-swarm-search. Developed with the help of Claude.",
+  "description": "Research code and pre-registrations of two technosignature searches in Gaia DR4 epoch photometry: partial Dyson swarms, combining WISE infrared excess with dimming-only, aperiodic and grey variability (docs/technical/pre-registration.md); and changes in the light curves of stars at their crossing date of the SN 1987A SETI ellipsoid (docs/technical/seti-ellipsoid-pre-registration.md). An exploratory, not pre-registered strand describes the Gaia stars and gas of the two fields of the 1977 Wow! signal (docs/technical/wow-signal-plan.md). Python package and command: dyson-swarm-search. Developed with the help of Claude.",
   "creators": [{ "name": "Skitourer" }],
   "license": "MIT",
-  "keywords": ["Dyson sphere", "technosignatures", "SETI", "Gaia DR4", "WISE", "pre-registration", "SETI ellipsoid", "SN 1987A"],
+  "keywords": ["Dyson sphere", "technosignatures", "SETI", "Gaia DR4", "WISE", "pre-registration", "SETI ellipsoid", "SN 1987A", "Wow! signal"],
   "access_right": "open"
 }
