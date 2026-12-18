@@ -678,7 +678,9 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
         "injection-recovery-criteria",
         settings,
     )
-    return 0
+    # A failed pass criterion stops the analysis (pre-registration), as for negative-control.
+    passed = _pass_or_fail(difference) == "PASS" and _pass_or_fail(drop) == "PASS"
+    return 0 if passed else 1
 
 
 def _pass_or_fail(deviation: float) -> str:

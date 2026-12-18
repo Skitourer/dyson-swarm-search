@@ -113,12 +113,11 @@ def test_invalid_inputs_are_rejected(rng: np.random.Generator) -> None:
         )
 
 
-def test_cli_prints_an_efficiency_grid(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    rng: np.random.Generator,
-) -> None:
+def fake_injection_archive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rng: np.random.Generator
+) -> list[str]:
+    """Serve fictitious candidate D and 15 control stars; return a quick command."""
+
     def fake_run(adql: str) -> Table:
         ids = [2660349163149053824] if "IN (" in adql else list(range(100, 115))
         return star_rows(ids, rng)
@@ -135,8 +134,17 @@ def test_cli_prints_an_efficiency_grid(
     monkeypatch.setattr(archive, "fetch_gaia_epoch_photometry", fake_fetch)
     monkeypatch.setattr(cli, "detection_efficiency", quick_efficiency)
     monkeypatch.setattr(cli, "score_light_curve", quick_score)
-    command = ["injection-recovery", "D", "--alpha", "0.5", "--size", "14"]
-    assert cli.main([*command, "--workers", "1"]) == 0
+    return ["injection-recovery", "D", "--alpha", "0.5", "--size", "14"]
+
+
+def test_cli_prints_an_efficiency_grid(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    command = fake_injection_archive(tmp_path, monkeypatch, rng)
+    exit_code = cli.main([*command, "--workers", "1"])
     captured = capsys.readouterr()
     # 14 uninjected curves, then 14 per grid cell for two seeds: 14 * (1 + 2 * 36).
     assert "D: light curves scored: 1022/1022 (100 %)" in captured.err
@@ -148,14 +156,29 @@ def test_cli_prints_an_efficiency_grid(
     assert len(lines[7].replace("*", "").split()) == 7
     assert lines[9].startswith(("PASS  seeds 20261202 and 20261203", "FAIL  seeds"))
     assert "covering fraction increases" in lines[10]
+    assert exit_code == (0 if lines[9].startswith("PASS") and lines[10].startswith("PASS") else 1)
     grid_rows = saved[0].read_text(encoding="utf-8").splitlines()
     assert grid_rows[0].startswith("label,seed,covering_fraction,element_area_ratio,efficiency")
     assert len(grid_rows) == 1 + 2 * 6 * 6
     criteria_rows = saved[1].read_text(encoding="utf-8").splitlines()
     assert [row.split(",")[1] for row in criteria_rows[1:]] == ["seed_difference", "largest_drop"]
     # Injections are drawn before scoring, so a process pool gives the same grid.
-    assert cli.main([*command, "--workers", "2"]) == 0
+    assert cli.main([*command, "--workers", "2"]) == exit_code
     assert capsys.readouterr().out.splitlines()[:-2] == lines
+
+
+def test_a_failed_criterion_fails_the_command(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    rng: np.random.Generator,
+) -> None:
+    command = fake_injection_archive(tmp_path, monkeypatch, rng)
+    monkeypatch.setattr(cli, "seed_difference", lambda *grids: 0.0)  # pyright: ignore[reportUnknownLambdaType]
+    monkeypatch.setattr(cli, "largest_drop", lambda *grids: 0.69)  # pyright: ignore[reportUnknownLambdaType]
+    # A failed pass criterion stops the analysis (pre-registration), like negative-control.
+    assert cli.main([*command, "--workers", "1"]) == 1
+    assert "FAIL  efficiency falls by at most 0.69" in capsys.readouterr().out
 
 
 def test_grid_criteria_measure_seed_noise_and_drops() -> None:
