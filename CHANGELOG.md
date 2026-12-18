@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.12.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.11.0...dyson-swarm-search-v0.12.0) (2026-12-18)
+
+
+### Features
+
+* change-point statistics at SETI ellipsoid crossing dates ([#60](https://github.com/Skitourer/dyson-swarm-search/issues/60)) ([10e0d02](https://github.com/Skitourer/dyson-swarm-search/commit/10e0d02e7aab1bb862377045e5c02e1ae7bc06d8))
+* crossing dates on the SN 1987A SETI ellipsoid ([#58](https://github.com/Skitourer/dyson-swarm-search/issues/58)) ([5f205a8](https://github.com/Skitourer/dyson-swarm-search/commit/5f205a88868e35034882017325905bf720e7c3ac))
+* ellipsoid-targets command lists SN 1987A crossings in a Gaia window ([#59](https://github.com/Skitourer/dyson-swarm-search/issues/59)) ([8233578](https://github.com/Skitourer/dyson-swarm-search/commit/8233578a535bd05a6466faa84548b7abf635164d))
+* replicate-nilipour command redoes the DR3 ellipsoid targets ([#61](https://github.com/Skitourer/dyson-swarm-search/issues/61)) ([e2266f4](https://github.com/Skitourer/dyson-swarm-search/commit/e2266f4a00268d77a2c087c92235f2c61016bf6a))
+
+
+### Documentation
+
+* draft pre-registration of the SETI ellipsoid search ([#62](https://github.com/Skitourer/dyson-swarm-search/issues/62)) ([9f154a0](https://github.com/Skitourer/dyson-swarm-search/commit/9f154a005031a7208618a2b95ed5ef45a4b3c03c))
+* plan the SN 1987A SETI ellipsoid search (ADR 0006) ([#57](https://github.com/Skitourer/dyson-swarm-search/issues/57)) ([7ff4e1c](https://github.com/Skitourer/dyson-swarm-search/commit/7ff4e1c4b548bab567b7db7219704b9bdcf13ab9))
+* record the DR3 replication and freeze SETI pre-registration version 1 ([#64](https://github.com/Skitourer/dyson-swarm-search/issues/64)) ([d2d1853](https://github.com/Skitourer/dyson-swarm-search/commit/d2d1853f7d4f9a30e33b90389368272978e1bb46))
+* score with release 0.11.0 ([#55](https://github.com/Skitourer/dyson-swarm-search/issues/55)) ([c3411c4](https://github.com/Skitourer/dyson-swarm-search/commit/c3411c44efa4e6d03b32328db47f533fcf8e18c6))
+* settle the open points of the SETI pre-registration draft ([#63](https://github.com/Skitourer/dyson-swarm-search/issues/63)) ([b0630dc](https://github.com/Skitourer/dyson-swarm-search/commit/b0630dcc33eb97fe7f8ff5c5fd5ad0d878a8705e))
+
 ## [0.11.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.10.1...dyson-swarm-search-v0.11.0) (2026-12-17)
 
 
