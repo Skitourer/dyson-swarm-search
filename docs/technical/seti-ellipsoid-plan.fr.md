@@ -126,7 +126,12 @@ Une pull request par étape :
 6. [Pré-enregistrement](seti-ellipsoid-pre-registration.md) version 1 de ce volet,
    archivé avant de récupérer la moindre courbe de lumière DR4 d'une cible. Figé le
    18 décembre 2026 avec la version 0.12.0.
-7. Analyse DR4 : SN 1987A pré-enregistrée, les autres événements exploratoires.
+7. Analyse DR4 : SN 1987A pré-enregistrée, les autres événements exploratoires. Dans
+   l'ordre : le module pur `ellipsoid_decision` (règle de signalement, taux nul, test de
+   population, efficacité d'injection et limites supérieures du pré-enregistrement) ; la
+   sélection des étoiles appariées et la commande d'analyse ; un passage sur les étoiles
+   appariées seules, puis une version ; les cibles, analysées une seule fois avec cette
+   version.
 
 ## Pièges
 

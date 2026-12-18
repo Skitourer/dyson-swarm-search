@@ -180,10 +180,14 @@ def placebo_centers(times_day: ArrayLike, crossing_day: float, half_width_day: f
     return splits[(most < target_fewest) | (fewest > target_most)]
 
 
+def _rows(statistics: Sequence[ChangeStatistics]) -> FloatArray:
+    return np.array([astuple(row) for row in statistics], dtype=np.float64).reshape(
+        len(statistics), len(STATISTIC_NAMES)
+    )
+
+
 def _p_values(target: ChangeStatistics, references: Sequence[ChangeStatistics]) -> dict[str, float]:
-    reference_rows = np.array(
-        [astuple(reference) for reference in references], dtype=np.float64
-    ).reshape(len(references), len(STATISTIC_NAMES))
+    reference_rows = _rows(references)
     target_row = astuple(target)
     return {
         name: empirical_p_value(target_row[index], reference_rows[:, index])
@@ -191,19 +195,53 @@ def _p_values(target: ChangeStatistics, references: Sequence[ChangeStatistics]) 
     }
 
 
-def placebo_p_values(
+@dataclass(frozen=True, slots=True)
+class PlaceboComparison:
+    """Crossing window of a star against its own placebo windows."""
+
+    target: ChangeStatistics
+    placebos: tuple[ChangeStatistics, ...]
+
+    def p_values(self) -> dict[str, float]:
+        """Per statistic, (k + 1) / (N + 1) over the placebo windows with a finite value."""
+        return _p_values(self.target, self.placebos)
+
+    def is_largest(self) -> dict[str, bool]:
+        """Per statistic, whether no finite placebo window changes at least as much.
+
+        False when the target or every placebo window is undefined.
+        """
+        rows = _rows(self.placebos)
+        target_row = astuple(self.target)
+        result: dict[str, bool] = {}
+        for index, name in enumerate(STATISTIC_NAMES):
+            column = rows[:, index]
+            finite = column[np.isfinite(column)]
+            value = target_row[index]
+            result[name] = bool(np.isfinite(value) and len(finite) and np.all(finite < value))
+        return result
+
+
+def placebo_comparison(
     light_curve: LightCurve, crossing_day: float, half_width_day: float
-) -> dict[str, float]:
-    """Per statistic, how rarely placebo windows of the same star change at least as much."""
+) -> PlaceboComparison:
+    """Statistics of the crossing window and of every placebo window of the same star."""
     if half_width_day < 0:
         raise ValueError("half_width_day must be non-negative")
     table = _SplitTable.of(light_curve)
     target = table.window(light_curve, crossing_day, half_width_day)
-    placebos = [
+    placebos = tuple(
         table.window(light_curve, center, half_width_day)
         for center in placebo_centers(light_curve.times_day, crossing_day, half_width_day)
-    ]
-    return _p_values(target, placebos)
+    )
+    return PlaceboComparison(target, placebos)
+
+
+def placebo_p_values(
+    light_curve: LightCurve, crossing_day: float, half_width_day: float
+) -> dict[str, float]:
+    """Per statistic, how rarely placebo windows of the same star change at least as much."""
+    return placebo_comparison(light_curve, crossing_day, half_width_day).p_values()
 
 
 def matched_star_p_values(
