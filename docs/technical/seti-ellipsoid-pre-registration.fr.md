@@ -4,7 +4,7 @@
     Figée avec la version 0.12.0 (étiquette `dyson-swarm-search-v0.12.0`), après la
     réussite de la réplication DR3 (étape 5 du plan) le 18 décembre 2026 et avant de
     récupérer la moindre courbe de lumière DR4 d'une cible d'ellipsoïde ; archivée sur
-    Zenodo. Ses points ouverts ont été tranchés le même jour, avant de lancer la
+    Zenodo ([10.5281/zenodo.25373846](https://doi.org/10.5281/zenodo.25373846)). Ses points ouverts ont été tranchés le même jour, avant de lancer la
     réplication. Seule une nouvelle version datée peut modifier ce document, et l'analyse
     indique quelle version elle a suivie. Il ne modifie pas le pré-enregistrement des
     essaims ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)).

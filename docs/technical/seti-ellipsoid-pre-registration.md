@@ -3,7 +3,8 @@
 !!! note "Version 1, frozen on 18 December 2026"
     Frozen with release 0.12.0 (tag `dyson-swarm-search-v0.12.0`), after the DR3
     replication (plan step 5) passed on 18 December 2026 and before any DR4 light curve of
-    an ellipsoid target was fetched; archived on Zenodo. Its open points were settled the
+    an ellipsoid target was fetched; archived on Zenodo
+    ([10.5281/zenodo.25373846](https://doi.org/10.5281/zenodo.25373846)). Its open points were settled the
     same day, before the replication was run. Only a new dated version may change this
     document, and the analysis reports which version it followed. It does not change the
     swarm pre-registration ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)).
