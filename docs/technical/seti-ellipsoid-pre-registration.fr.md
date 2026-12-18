@@ -1,13 +1,15 @@
 # Pré-enregistrement de l'ellipsoïde SETI
 
-!!! warning "Version 1, brouillon du 17 décembre 2026 : non figé"
-    Ce brouillon reste modifiable jusqu'à son gel : étiqueté avec une version du code et
-    archivé sur Zenodo, après la réussite de la réplication DR3 (étape 5 du plan) et avant
-    de récupérer la moindre courbe de lumière DR4 d'une cible d'ellipsoïde. Ses points
-    ouverts ont été tranchés le 18 décembre 2026, avant de lancer la réplication. Il ne modifie pas le
-    pré-enregistrement des essaims ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)).
+!!! note "Version 1, figée le 18 décembre 2026"
+    Figée avec la version 0.12.0 (étiquette `dyson-swarm-search-v0.12.0`), après la
+    réussite de la réplication DR3 (étape 5 du plan) le 18 décembre 2026 et avant de
+    récupérer la moindre courbe de lumière DR4 d'une cible d'ellipsoïde ; archivée sur
+    Zenodo. Ses points ouverts ont été tranchés le même jour, avant de lancer la
+    réplication. Seule une nouvelle version datée peut modifier ce document, et l'analyse
+    indique quelle version elle a suivie. Il ne modifie pas le pré-enregistrement des
+    essaims ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)).
 
-**Version** : 1 (brouillon) · **Code** : la première version qui l'implémente ·
+**Version** : 1 · **Code** : la première version qui l'implémente ·
 **Données** : photométrie par époque et astrométrie de Gaia DR4.
 
 ## Aveugle
