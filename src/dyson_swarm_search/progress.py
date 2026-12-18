@@ -6,10 +6,11 @@ import time
 from collections.abc import Callable, Iterable, Iterator
 from typing import Final, TextIO
 
-# A log file (run in the background) gets a line every 5 % of the work, and at least every
-# 25 items so that slow downloads still show they are alive.
+# A log file (run in the background) gets a line every 5 % of the work, and at least once a
+# minute so that slow downloads still show they are alive; a count-based minimum flooded the
+# log of a 73,000-curve injection grid with thousands of lines.
 _LOG_STEPS: Final = 20
-_LOG_MAX_INTERVAL: Final = 25
+_LOG_MAX_SECONDS: Final = 60.0
 # A terminal is redrawn at most five times a second, so that tens of thousands of fast
 # items cost no noticeable time.
 _REDRAW_SECONDS: Final = 0.2
@@ -34,7 +35,8 @@ class Progress:
         self._stream = stream
         self._start = clock()
         self._last_redraw: float | None = None
-        self._log_interval = max(1, min(_LOG_MAX_INTERVAL, math.ceil(total / _LOG_STEPS)))
+        self._last_log = self._start
+        self._log_interval = max(1, math.ceil(total / _LOG_STEPS))
 
     def advance(self, count: int = 1) -> None:
         """Record ``count`` more finished items and report them when it is time."""
@@ -50,8 +52,12 @@ class Progress:
                 self._last_redraw = now
                 end = "\n" if finished else ""
                 print(f"\r{self._bar_line()}", end=end, file=stream, flush=True)
-        elif finished or self.done // self._log_interval > before // self._log_interval:
-            print(self._log_line(), file=stream, flush=True)
+        else:
+            now = self._clock()
+            new_step = self.done // self._log_interval > before // self._log_interval
+            if finished or new_step or now - self._last_log >= _LOG_MAX_SECONDS:
+                self._last_log = now
+                print(self._log_line(), file=stream, flush=True)
 
     def _log_line(self) -> str:
         return f"{self.label}: {self.done}/{self.total} ({self._percent()} %){self._time_left()}"
