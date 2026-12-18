@@ -20,6 +20,7 @@ from dyson_swarm_search.ellipsoid_decision import (
     injection_efficiency,
     injection_grid,
     injection_is_stable,
+    injection_start_day,
     null_rate_is_calibrated,
     population_p_value,
     pseudo_target_outcomes,
@@ -200,8 +201,28 @@ def test_injection_efficiency_recovers_a_large_step(references: list[LightCurve]
     targets = [_quiet_star(rng) for _ in range(3)]
     big_step = next(signal for signal in injection_grid() if signal.label == "step -10.0%")
     efficiency = injection_efficiency(
-        targets, [references] * 3, [CROSSING_DAY] * 3, [HALF_WIDTH_DAY] * 3, big_step
+        targets, [references] * 3, [CROSSING_DAY] * 3, [HALF_WIDTH_DAY] * 3, big_step, rng
     )
     assert efficiency == 1.0
     with pytest.raises(ValueError, match="one reference set"):
-        injection_efficiency(targets, [references], [CROSSING_DAY], [HALF_WIDTH_DAY], big_step)
+        injection_efficiency(targets, [references], [CROSSING_DAY], [HALF_WIDTH_DAY], big_step, rng)
+
+
+def test_injection_start_day_stays_in_the_window() -> None:
+    rng = np.random.default_rng(11)
+    starts = np.array([injection_start_day(CROSSING_DAY, 4.0, rng) for _ in range(2000)])
+    assert np.all(np.abs(starts - CROSSING_DAY) <= 4.0)
+    # Sigma is half the half-width: about 95 % of a normal law lies within 2 sigma, so the
+    # truncated draw keeps a spread close to sigma = 2 days.
+    assert np.std(starts) == pytest.approx(1.76, abs=0.15)
+    assert injection_start_day(CROSSING_DAY, 0.0, rng) == CROSSING_DAY
+    with pytest.raises(ValueError, match="non-negative"):
+        injection_start_day(CROSSING_DAY, -1.0, rng)
+
+
+def test_injection_start_day_depends_on_the_seed() -> None:
+    first = injection_start_day(CROSSING_DAY, 4.0, np.random.default_rng(1))
+    again = injection_start_day(CROSSING_DAY, 4.0, np.random.default_rng(1))
+    other = injection_start_day(CROSSING_DAY, 4.0, np.random.default_rng(2))
+    assert first == again
+    assert first != other

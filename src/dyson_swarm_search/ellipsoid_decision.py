@@ -180,24 +180,53 @@ def injection_grid() -> list[InjectedSignal]:
     return signals
 
 
+def injection_start_day(
+    crossing_day: float, half_width_day: float, rng: np.random.Generator
+) -> float:
+    """Draw the true signal date within the crossing window.
+
+    The crossing window is the crossing date +/- 2 sigma (pre-registration v1), so the
+    true date is drawn from a normal law of sigma = half_width / 2 truncated to the
+    window. Without this draw the injection would be deterministic and the pre-registered
+    two-seed stability check would test nothing (implementation choice approved by the
+    author on 18 December 2026, recorded in the plan).
+    """
+    if half_width_day < 0:
+        raise ValueError("half_width_day must be non-negative")
+    if half_width_day == 0:
+        return crossing_day
+    while True:
+        offset = float(rng.normal(0.0, half_width_day / 2))
+        if abs(offset) <= half_width_day:
+            return crossing_day + offset
+
+
 def injection_efficiency(
     light_curves: Sequence[LightCurve],
     references: Sequence[Sequence[LightCurve]],
     crossing_days: Sequence[float],
     half_widths_day: Sequence[float],
     signal: InjectedSignal,
+    rng: np.random.Generator,
 ) -> float:
     """Fraction of injected light curves flagged by the decision rule, any statistic.
 
-    Each light curve is injected at its own crossing date and compared with its own
-    references, exactly as the real analysis compares it.
+    Each light curve gets the signal at a date drawn in its own crossing window and is
+    compared with its own references, exactly as the real analysis compares it. A light
+    curve counts as recovered when it is flagged for at least one statistic (implementation
+    choice approved by the author on 18 December 2026, recorded in the plan).
     """
     if not light_curves or not (
         len(light_curves) == len(references) == len(crossing_days) == len(half_widths_day)
     ):
         raise ValueError("need one reference set, crossing date and width per light curve")
     flagged = [
-        evaluate(signal.inject(curve, crossing), refs, crossing, half_width).is_flagged()
+        evaluate(
+            signal.inject(curve, injection_start_day(crossing, half_width, rng)),
+            refs,
+            crossing,
+            half_width,
+        ).is_flagged()
         for curve, refs, crossing, half_width in zip(
             light_curves, references, crossing_days, half_widths_day, strict=True
         )

@@ -133,6 +133,15 @@ Une pull request par étape :
    appariées seules, puis une version ; les cibles, analysées une seule fois avec cette
    version.
 
+   Deux choix d'implémentation sur des points que le pré-enregistrement laisse ouverts,
+   approuvés par l'auteur le 18 décembre 2026 avant de récupérer la moindre courbe de
+   lumière DR4 d'une étoile appariée ou d'une cible : une courbe injectée compte comme
+   retrouvée quand elle est signalée pour au moins une statistique ; et le signal injecté
+   commence à une date tirée d'une loi normale de σ égal à la moitié de la demi-largeur de
+   la fenêtre (le σ propre de la date de croisement), tronquée à la fenêtre de croisement,
+   pour que le contrôle de stabilité à deux graines teste la dépendance à la vraie date,
+   inconnue.
+
 ## Pièges
 
 - Gaia échantillonne irrégulièrement selon sa loi de balayage : une date de croisement

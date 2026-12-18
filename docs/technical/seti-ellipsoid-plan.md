@@ -124,6 +124,13 @@ One pull request per step:
    the analysis command; a run on matched stars only, then a release; the targets,
    analysed once with that release.
 
+   Two implementation choices on points the pre-registration leaves open, approved by the
+   author on 18 December 2026 before any DR4 light curve of a matched star or target was
+   fetched: an injected light curve counts as recovered when it is flagged for at least
+   one statistic; and the injected signal starts at a date drawn from a normal law of
+   σ = half the window half-width (the crossing date's own σ), truncated to the crossing
+   window, so the two-seed stability check tests the dependence on the unknown true date.
+
 ## Pitfalls
 
 - Gaia samples irregularly along its scanning law: a crossing date near a gap or near a
