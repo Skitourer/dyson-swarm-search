@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.0](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.12.1...dyson-swarm-search-v0.13.0) (2026-12-18)
+
+
+### Features
+
+* decision rule of the SETI ellipsoid pre-registration ([#69](https://github.com/Skitourer/gaia-technosignatures/issues/69)) ([62803dd](https://github.com/Skitourer/gaia-technosignatures/commit/62803dd2eb5db5f492916687852174c5273c2346))
+* draw the injected signal date within the SETI crossing window ([#71](https://github.com/Skitourer/gaia-technosignatures/issues/71)) ([39ea21f](https://github.com/Skitourer/gaia-technosignatures/commit/39ea21f09f4885248451577c88ec98984ce551cc))
+* Wow! signal fields as an exploratory third strand ([#73](https://github.com/Skitourer/gaia-technosignatures/issues/73)) ([b8dc30b](https://github.com/Skitourer/gaia-technosignatures/commit/b8dc30b13e0d69747b7e07e965c946bc633ca804))
+
 ## [0.12.1](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.12.0...dyson-swarm-search-v0.12.1) (2026-12-18)
 
 
