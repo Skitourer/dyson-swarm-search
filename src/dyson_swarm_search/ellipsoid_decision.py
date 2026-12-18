@@ -17,10 +17,13 @@ import numpy as np
 
 from dyson_swarm_search.change_point import (
     STATISTIC_NAMES,
+    SplitTable,
     inject_pulse,
     inject_step,
     matched_star_p_values,
     placebo_comparison,
+    placebo_comparison_from_table,
+    reference_p_values,
 )
 from dyson_swarm_search.variability import LightCurve
 
@@ -51,6 +54,7 @@ class TargetOutcome:
     placebo_p_values: dict[str, float]
     largest_in_own_light_curve: dict[str, bool]
     matched_p_values: dict[str, float]
+    placebo_window_count: int = 0
 
     def flags(self) -> dict[str, bool]:
         """Per statistic: largest change of its own light curve and matched p <= 0.01."""
@@ -83,7 +87,49 @@ def evaluate(
         matched_p_values=matched_star_p_values(
             light_curve, references, crossing_day, half_width_day
         ),
+        placebo_window_count=len(comparison.placebos),
     )
+
+
+def pool_null_outcomes(
+    tables: Mapping[int, SplitTable], windows: Mapping[int, tuple[float, float]]
+) -> dict[int, TargetOutcome]:
+    """Each pool star as a pseudo-target, at the crossing window of the target it was drawn for.
+
+    Pre-registration v2, null rate: its own placebo windows and every other pool star as
+    references. ``tables`` holds the statistics of every split of every pool star, computed
+    once; ``windows`` maps each pool star to (crossing day, half width) of its target.
+    """
+    missing = set(windows) - set(tables)
+    if missing:
+        raise ValueError(f"{len(missing)} pool stars have no light curve")
+    outcomes: dict[int, TargetOutcome] = {}
+    for window in sorted(set(windows.values())):
+        crossing_day, half_width_day = window
+        statistics = {
+            source_id: table.window(crossing_day, half_width_day)
+            for source_id, table in tables.items()
+        }
+        members = sorted(star for star, star_window in windows.items() if star_window == window)
+        for source_id in members:
+            comparison = placebo_comparison_from_table(
+                tables[source_id], crossing_day, half_width_day
+            )
+            others = [value for other, value in statistics.items() if other != source_id]
+            outcomes[source_id] = TargetOutcome(
+                placebo_p_values=comparison.p_values(),
+                largest_in_own_light_curve=comparison.is_largest(),
+                matched_p_values=reference_p_values(comparison.target, others),
+                placebo_window_count=len(comparison.placebos),
+            )
+    return outcomes
+
+
+def null_rates(outcomes: Sequence[TargetOutcome]) -> dict[str, float]:
+    """Per statistic, the fraction of pseudo-targets flagged."""
+    if not outcomes:
+        raise ValueError("need at least one pseudo-target")
+    return {name: count / len(outcomes) for name, count in flag_counts(outcomes).items()}
 
 
 def pseudo_target_outcomes(

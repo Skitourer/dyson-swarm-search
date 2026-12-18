@@ -17,6 +17,7 @@ from dyson_swarm_search.control_sample import (
     select_control_sample,
     star_properties,
     swarm_like_p_values,
+    within_tolerance,
     without_infrared_excess,
 )
 from dyson_swarm_search.variability import VariabilityScore
@@ -221,3 +222,18 @@ def test_control_pool_query_brackets_the_target() -> None:
         control_pool_query(TARGET, "gaiadr3; DROP")
     with pytest.raises(ValueError, match="positive"):
         control_pool_query(TARGET, "gaiadr3", top=0)
+
+
+def test_within_tolerance_checks_every_quantity_without_other_cuts() -> None:
+    pool = {
+        "source_id": np.array([2, 3, 4, 5]),
+        "phot_g_mean_mag": np.array([15.2, 15.9, 15.0, 15.0]),
+        "phot_bp_mean_mag": np.array([17.0, 17.0, 17.0, float("nan")]),
+        "phot_rp_mean_mag": np.array([14.5, 14.5, 14.5, 14.5]),
+        "phot_g_n_obs": np.array([400.0, 400.0, 500.0, 400.0]),
+        "ecl_lat": np.array([-30.0, -30.0, -30.0, -30.0]),
+        "phot_bp_rp_excess_factor": np.full(4, 1.4066),
+    }
+    target = star_properties({**{k: v[:1] for k, v in pool.items()}, "source_id": np.array([1])}, 0)
+    # Star 3 is 0.9 mag fainter, star 4 has 25 % more transits, star 5 lacks BP.
+    assert within_tolerance(target, pool).tolist() == [True, False, False, False]

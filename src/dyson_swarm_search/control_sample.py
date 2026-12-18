@@ -275,6 +275,18 @@ def select_control_sample(
     return [int(source_id[i]) for i in order[: int(np.sum(eligible))][:size]]
 
 
+def within_tolerance(
+    target: StarProperties, pool: Mapping[str, ArrayLike], tolerance: MatchTolerance | None = None
+) -> BoolArray:
+    """Return True for pool stars within every matching tolerance of the target.
+
+    Missing values never match. Unlike ``select_control_sample``, no volume, infrared or
+    crowding selection is applied: the SETI matched pool has its own.
+    """
+    limits = tolerance if tolerance is not None else MatchTolerance()
+    return np.all(np.abs(_normalized_differences(target, pool, limits)) <= 1, axis=0)
+
+
 def empirical_p_value(value: float, control_values: Sequence[float] | ArrayLike) -> float:
     """Return (k + 1) / (N + 1), k counting finite controls at least as large as value.
 

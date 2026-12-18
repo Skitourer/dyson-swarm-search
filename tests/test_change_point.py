@@ -5,6 +5,7 @@ from dyson_swarm_search.change_point import (
     MINIMUM_EPOCHS_PER_SIDE,
     STATISTIC_NAMES,
     candidate_splits,
+    has_usable_split,
     inject_profile,
     inject_pulse,
     inject_step,
@@ -174,3 +175,13 @@ def test_recovery_fraction_of_strong_and_null_steps(rng: np.random.Generator) ->
         recovery_fraction(stars, null, CROSSING_DAY, 0.0, "flux", alpha)
     with pytest.raises(ValueError, match="alpha"):
         recovery_fraction(stars, null, CROSSING_DAY, 0.0, "mean_flux", 1.5)
+
+
+def test_has_usable_split_needs_enough_epochs_on_each_side() -> None:
+    times = np.arange(30.0)
+    star = LightCurve(times, np.ones(30), np.full(30, 0.01), np.ones(30), np.ones(30))
+    assert has_usable_split(star, 15.0, 1.0)
+    # Near an edge, every split in the window leaves fewer than 10 epochs on one side.
+    assert not has_usable_split(star, 3.0, 2.0)
+    with pytest.raises(ValueError, match="non-negative"):
+        has_usable_split(star, 15.0, -1.0)

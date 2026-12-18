@@ -145,6 +145,16 @@ Une pull request par étape :
    pour que le contrôle de stabilité à deux graines teste la dépendance à la vraie date,
    inconnue.
 
+   Réservoir apparié de la version 2 (`seti-pool`) : il est tiré pour les 500 premières
+   cibles de l'ordre pré-enregistré, avant toute courbe de lumière de cible ; une cible
+   écartée ensuite par les règles de qualité est remplacée par la suivante, dont les 4
+   étoiles appariées sont tirées à ce moment-là, avec le même générateur. Les candidates
+   d'une cible sont les 200 premières étoiles compatibles dans l'ordre `random_index` de
+   l'archive, puis mélangées par le générateur ; au plus 12 sont récupérées par cible, si
+   bien qu'une cible dont les candidates échouent presque toutes aux règles de qualité
+   reçoit moins d'étoiles, ce qui est signalé. Les pseudo-cibles sans aucune fenêtre
+   placebo ne peuvent pas être signalées et sont laissées hors du critère du taux nul.
+
 ## Pièges
 
 - Gaia échantillonne irrégulièrement selon sa loi de balayage : une date de croisement

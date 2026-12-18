@@ -7,6 +7,7 @@ from dyson_swarm_search.change_point import (
     STATISTIC_NAMES,
     ChangeStatistics,
     PlaceboComparison,
+    SplitTable,
     inject_step,
 )
 from dyson_swarm_search.ellipsoid_decision import (
@@ -22,6 +23,8 @@ from dyson_swarm_search.ellipsoid_decision import (
     injection_is_stable,
     injection_start_day,
     null_rate_is_calibrated,
+    null_rates,
+    pool_null_outcomes,
     population_p_value,
     pseudo_target_outcomes,
     upper_limit_fraction,
@@ -226,3 +229,29 @@ def test_injection_start_day_depends_on_the_seed() -> None:
     other = injection_start_day(CROSSING_DAY, 4.0, np.random.default_rng(2))
     assert first == again
     assert first != other
+
+
+def test_pool_null_outcomes_use_each_star_window_and_the_rest_of_the_pool(
+    references: list[LightCurve],
+) -> None:
+    tables = {star: SplitTable.of(curve) for star, curve in enumerate(references[:6])}
+    windows = {star: (CROSSING_DAY if star < 3 else 150.0, HALF_WIDTH_DAY) for star in tables}
+    outcomes = pool_null_outcomes(tables, windows)
+    assert sorted(outcomes) == list(range(6))
+    # Five other pool stars: the smallest matched p-value is 1/6.
+    finite_p_values = [
+        value
+        for outcome in outcomes.values()
+        for value in outcome.matched_p_values.values()
+        if np.isfinite(value)
+    ]
+    assert finite_p_values
+    assert min(finite_p_values) >= 1 / 6
+    assert all(outcome.placebo_window_count > 0 for outcome in outcomes.values())
+    assert null_rates(list(outcomes.values())) == dict.fromkeys(STATISTIC_NAMES, 0.0)
+    with pytest.raises(ValueError, match="no light curve"):
+        pool_null_outcomes(
+            {0: SplitTable.of(references[0])}, {0: (CROSSING_DAY, 1.0), 9: (CROSSING_DAY, 1.0)}
+        )
+    with pytest.raises(ValueError, match="pseudo-target"):
+        null_rates([])

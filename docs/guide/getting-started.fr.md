@@ -87,6 +87,16 @@ leur table publiée depuis VizieR (J/AJ/166/79), affiche l'effectif par supernov
 la valeur publiée et le recouvrement des identifiants, et sort avec le code 4 si les deux
 ensembles diffèrent.
 
+Pour tirer le réservoir apparié du pré-enregistrement SETI (version 2) et vérifier son taux
+nul, sans jamais récupérer la courbe de lumière d'une cible (environ 2 000 courbes de
+lumière, une journée de téléchargements qui reprennent depuis le cache) :
+
+```bash
+DSS_GAIA_SCHEMA=gaiadr4 uv run dyson-swarm-search seti-pool --null-rate
+```
+
+La commande sort avec le code 4 si le critère du taux nul n'est pas rempli.
+
 ## Champs du signal Wow!
 
 Volet exploratoire (ADR 0007) : étoiles Gaia DR3 des deux champs du signal Wow! de 1977,
