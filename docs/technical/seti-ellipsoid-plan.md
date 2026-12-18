@@ -118,7 +118,11 @@ One pull request per step:
 6. [Pre-registration](seti-ellipsoid-pre-registration.md) version 1 of this strand,
    archived before any DR4 light curve of a target is fetched. Frozen on
    18 December 2026 with release 0.12.0.
-7. DR4 analysis: SN 1987A as pre-registered, the other events as exploratory.
+7. DR4 analysis: SN 1987A as pre-registered, the other events as exploratory. In order:
+   the pure `ellipsoid_decision` module (flag rule, null rate, population test, injection
+   efficiency and upper limits of the pre-registration); the matched-star selection and
+   the analysis command; a run on matched stars only, then a release; the targets,
+   analysed once with that release.
 
 ## Pitfalls
 
