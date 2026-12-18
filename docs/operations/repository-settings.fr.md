@@ -44,12 +44,12 @@ workflow. Configuration, une seule fois :
    nouvelle clé peut être générée à tout moment) :
 
     ```bash
-    gh variable set RELEASE_APP_ID --body <App ID> --repo Skitourer/dyson-swarm-search
-    gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search < key.pem
+    gh variable set RELEASE_APP_ID --body <App ID> --repo Skitourer/gaia-technosignatures
+    gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/gaia-technosignatures < key.pem
     ```
 
     Dans PowerShell, passer la clé par un pipe :
-    `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search`.
+    `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/gaia-technosignatures`.
 
 ## Archivage Zenodo
 
@@ -58,6 +58,6 @@ pré-enregistrement avec le code. Les métadonnées viennent de `.zenodo.json`. 
 avec le compte du propriétaire :
 
 1. Se connecter à [zenodo.org](https://zenodo.org) avec GitHub.
-2. Ouvrir *Account → GitHub*, cliquer *Sync now* et activer `Skitourer/dyson-swarm-search`.
+2. Ouvrir *Account → GitHub*, cliquer *Sync now* et activer `Skitourer/gaia-technosignatures`.
 3. Publier la release suivante : Zenodo l'archive et attribue un DOI en quelques minutes.
    Les releases publiées avant l'activation ne sont pas archivées.

@@ -1,4 +1,8 @@
-# dyson-swarm-search
+# gaia-technosignatures
+
+Two technosignature searches in Gaia DR4 epoch photometry: partial Dyson swarms, below,
+and [SN 1987A SETI ellipsoid](technical/seti-ellipsoid-plan.md) crossings. The Python
+package and command keep the name `dyson-swarm-search`.
 
 A partial Dyson swarm leaves two traces. Its elements absorb part of the starlight and
 re-emit it as waste heat in the mid-infrared, and, because they orbit the star, they cross

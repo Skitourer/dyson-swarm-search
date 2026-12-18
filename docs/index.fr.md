@@ -1,4 +1,9 @@
-# dyson-swarm-search
+# gaia-technosignatures
+
+Deux recherches de technosignatures dans la photométrie par époque de Gaia DR4 : les
+essaims de Dyson partiels, ci-dessous, et les croisements de
+[l'ellipsoïde SETI de SN 1987A](technical/seti-ellipsoid-plan.md). Le paquet Python et la
+commande gardent le nom `dyson-swarm-search`.
 
 Un essaim de Dyson partiel laisse deux traces. Ses éléments absorbent une partie de la
 lumière de l'étoile et la réémettent en chaleur résiduelle dans l'infrarouge moyen, et,
