@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.1](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.12.0...dyson-swarm-search-v0.12.1) (2026-12-18)
+
+
+### Documentation
+
+* add the Zenodo DOI of SETI pre-registration version 1 ([#65](https://github.com/Skitourer/gaia-technosignatures/issues/65)) ([1f6ccde](https://github.com/Skitourer/gaia-technosignatures/commit/1f6ccded1a5888a5ec174e91a29645edf419eedc))
+* describe both searches in the README and Zenodo metadata ([#68](https://github.com/Skitourer/gaia-technosignatures/issues/68)) ([f8095d2](https://github.com/Skitourer/gaia-technosignatures/commit/f8095d2241f57af33aa9a19e526f209ac1b7656f))
+* rename the repository to gaia-technosignatures ([#66](https://github.com/Skitourer/gaia-technosignatures/issues/66)) ([683d1d0](https://github.com/Skitourer/gaia-technosignatures/commit/683d1d0356a1d0c92caec93b9036d86a57f4bb2e))
+
 ## [0.12.0](https://github.com/Skitourer/dyson-swarm-search/compare/dyson-swarm-search-v0.11.0...dyson-swarm-search-v0.12.0) (2026-12-18)
 
 
