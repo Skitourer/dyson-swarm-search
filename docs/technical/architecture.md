@@ -146,7 +146,7 @@ failure resumes where it stopped, and the command shows how many were downloaded
 
 Long downloads and computations show a progress bar on stderr with the estimated time
 left: redrawn in place on a terminal (at most five times a second), one line every 5 %
-of the work (and at least every 25 items) in a log file. Scoring counts the light curves
+of the work (and at least once a minute) in a log file. Scoring counts the light curves
 as they come back from the worker processes, so the bar costs no computing time;
 `injection-recovery` counts the uninjected curves and every swarm of the grid.
 

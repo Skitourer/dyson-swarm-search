@@ -157,7 +157,7 @@ ont été téléchargées.
 
 Les longs téléchargements et calculs affichent une barre d'avancement sur stderr avec le
 temps restant estimé : redessinée sur place dans un terminal (au plus cinq fois par
-seconde), une ligne tous les 5 % du travail (et au moins tous les 25 éléments) dans un
+seconde), une ligne tous les 5 % du travail (et au moins une fois par minute) dans un
 fichier journal. Le scoring compte les courbes de lumière à mesure qu'elles reviennent
 des processus de calcul, si bien que la barre ne coûte aucun temps de calcul ;
 `injection-recovery` compte les courbes sans injection et chaque swarm de la grille.

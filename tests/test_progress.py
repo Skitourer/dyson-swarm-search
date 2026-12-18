@@ -38,14 +38,18 @@ def test_a_log_gets_a_line_every_five_percent_with_the_time_left() -> None:
     assert lines[-1] == "Curves scored: 100/100 (100 %)"
 
 
-def test_a_slow_log_still_gets_a_line_every_25_items() -> None:
+def test_a_slow_log_still_gets_a_line_every_minute() -> None:
+    clock = FakeClock()
     log = io.StringIO()
-    progress = Progress("Light curves downloaded", 1000, FakeClock(), log)
-    progress.advance(49)
-    progress.advance(2)
+    progress = Progress("Light curves downloaded", 1000, clock, log)
+    for _ in range(4):
+        clock.now += 20.0
+        progress.advance()
+    progress.advance(47)  # 51 items: the 5 % step
     assert log.getvalue().splitlines() == [
-        "Light curves downloaded: 49/1000 (4 %), under 1 min left",
-        "Light curves downloaded: 51/1000 (5 %), under 1 min left",
+        # 3 items in 60 s, so 997 more take about 5.5 h; then 51 in 80 s.
+        "Light curves downloaded: 3/1000 (0 %), about 5.5 h left",
+        "Light curves downloaded: 51/1000 (5 %), about 25 min left",
     ]
 
 
