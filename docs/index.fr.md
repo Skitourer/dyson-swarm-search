@@ -15,6 +15,8 @@ Les recherches précédentes n'utilisaient que la première trace et **rejetaien
 (2 décembre 2026) publie la photométrie par époque de toutes les sources : la seconde trace
 devient cherchable directement.
 
+- [Présentation](project/overview.md), [avancement](project/status.md) et
+  [courbes de lumière](project/light-curves.md) : le projet expliqué et suivi.
 - [Prise en main](guide/getting-started.md) : installer et lancer le pipeline.
 - [Plan de recherche](technical/research-plan.md) : hypothèses, signatures, étapes et pièges.
 - [Architecture](technical/architecture.md) : modules et flux de données.

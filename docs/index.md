@@ -12,6 +12,8 @@ Earlier searches used the first trace only and even **rejected optically variabl
 to limit contamination. Gaia Data Release 4 (2 December 2026) publishes epoch photometry
 for every source, so the second trace can now be searched for directly.
 
+- [Overview](project/overview.md), [status](project/status.md) and
+  [light curves](project/light-curves.md): the project explained and followed.
 - [Getting started](guide/getting-started.md): install and run the pipeline.
 - [Research plan](technical/research-plan.md): hypotheses, signatures, steps and pitfalls.
 - [Architecture](technical/architecture.md): modules and data flow.
