@@ -6,8 +6,8 @@ Nécessite [uv](https://docs.astral.sh/uv/) ; il installe lui-même la version d
 épinglée.
 
 ```bash
-git clone https://github.com/Skitourer/dyson-swarm-search.git
-cd dyson-swarm-search
+git clone https://github.com/Skitourer/gaia-technosignatures.git
+cd gaia-technosignatures
 uv sync --all-groups
 ```
 

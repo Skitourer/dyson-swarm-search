@@ -43,12 +43,12 @@ the App also triggers CI, unlike one opened with the workflow token. Set it up o
    generated at any time):
 
     ```bash
-    gh variable set RELEASE_APP_ID --body <App ID> --repo Skitourer/dyson-swarm-search
-    gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search < key.pem
+    gh variable set RELEASE_APP_ID --body <App ID> --repo Skitourer/gaia-technosignatures
+    gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/gaia-technosignatures < key.pem
     ```
 
     In PowerShell, pipe the key instead:
-    `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/dyson-swarm-search`.
+    `Get-Content -Raw key.pem | gh secret set RELEASE_APP_PRIVATE_KEY --repo Skitourer/gaia-technosignatures`.
 
 ## Zenodo archiving
 
@@ -56,6 +56,6 @@ Each GitHub release is archived on Zenodo with a DOI, which freezes the pre-regi
 with the code. Metadata come from `.zenodo.json`. One-time setup, with the owner's account:
 
 1. Sign in to [zenodo.org](https://zenodo.org) with GitHub.
-2. Open *Account → GitHub*, click *Sync now* and switch `Skitourer/dyson-swarm-search` on.
+2. Open *Account → GitHub*, click *Sync now* and switch `Skitourer/gaia-technosignatures` on.
 3. Publish the next release: Zenodo archives it and mints a DOI within minutes. Releases
    published before the switch are not archived.

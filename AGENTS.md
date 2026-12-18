@@ -254,7 +254,7 @@ synchronised with SN 1987A on its SETI ellipsoid, same epoch photometry;
 `docs/technical/seti-ellipsoid-plan.md`.
 
 **Start-of-project answers** (2026-12-02): personal project · licence MIT · public
-repository `Skitourer/dyson-swarm-search` · deliverable: Python library and CLI, no Docker
+repository `Skitourer/gaia-technosignatures` (renamed from `dyson-swarm-search` on 2026-12-18; package, CLI and release tags keep the old name) · deliverable: Python library and CLI, no Docker
 image, no PyPI release for now · no accounts, so no 2FA · no professional network · generated
 API reference (mkdocstrings): not decided yet, ask before adding · repository settings:
 apply the standard list of section 3.

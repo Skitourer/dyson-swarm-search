@@ -1,7 +1,11 @@
-# dyson-swarm-search
+# gaia-technosignatures
 
-Search for partial Dyson swarms by combining two independent signatures: the waste heat a
-swarm re-emits in the mid-infrared (WISE) and the irregular, achromatic dimming its elements
+Two technosignature searches in Gaia DR4 epoch photometry: partial Dyson swarms and
+[SN 1987A SETI ellipsoid](docs/technical/seti-ellipsoid-plan.md) crossings. The Python
+package and command keep the name `dyson-swarm-search`.
+
+The main search looks for partial Dyson swarms by combining two independent signatures:
+the waste heat a swarm re-emits in the mid-infrared (WISE) and the irregular, achromatic dimming its elements
 cause when they cross the star, now measurable for every star in
 [Gaia Data Release 4](https://www.cosmos.esa.int/web/gaia/dr4) epoch photometry.
 
@@ -21,8 +25,8 @@ D  J2327+0506  2660349163149053824  weak        Suazo et al. 2024, MNRAS 531, 69
 ## Quick start
 
 ```bash
-git clone https://github.com/Skitourer/dyson-swarm-search.git
-cd dyson-swarm-search
+git clone https://github.com/Skitourer/gaia-technosignatures.git
+cd gaia-technosignatures
 uv sync --all-groups
 uv run dyson-swarm-search fetch-light-curves D I
 uv run dyson-swarm-search score D I
@@ -32,7 +36,7 @@ Set `DSS_GAIA_SCHEMA=gaiadr4` (see `.env.example`) once Gaia DR4 is public.
 
 ## Documentation
 
-English and French: **https://skitourer.github.io/dyson-swarm-search/** — the
+English and French: **https://skitourer.github.io/gaia-technosignatures/** — the
 [research plan](docs/technical/research-plan.md) explains the scientific idea. A second
 strand searches the same photometry for signals synchronised with SN 1987A on its SETI
 ellipsoid ([plan](docs/technical/seti-ellipsoid-plan.md)).

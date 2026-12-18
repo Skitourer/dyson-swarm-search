@@ -16,7 +16,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-DEFAULT_REPOSITORY = "Skitourer/dyson-swarm-search"
+DEFAULT_REPOSITORY = "Skitourer/gaia-technosignatures"
 RULESET_NAME = "Protect main"
 # Check names as GitHub reports them: job names of ci.yml and codeql.yml.
 REQUIRED_CHECKS = ("Lint, type check and test", "Secret scan", "analyze")
@@ -62,7 +62,11 @@ def settings_requests(repository: str) -> list[ApiRequest]:
                 "has_wiki": False,
                 "has_projects": False,
                 "has_discussions": False,
-                "homepage": "https://skitourer.github.io/dyson-swarm-search/",
+                "description": (
+                    "Technosignature searches in Gaia DR4 epoch photometry: partial Dyson swarms"
+                    " (WISE infrared excess + grey dimming) and SN 1987A SETI ellipsoid crossings."
+                ),
+                "homepage": "https://skitourer.github.io/gaia-technosignatures/",
                 "security_and_analysis": {
                     "secret_scanning": {"status": "enabled"},
                     "secret_scanning_push_protection": {"status": "enabled"},
