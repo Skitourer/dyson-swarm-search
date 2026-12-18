@@ -3,8 +3,8 @@
 !!! warning "Version 1, brouillon du 17 décembre 2026 : non figé"
     Ce brouillon reste modifiable jusqu'à son gel : étiqueté avec une version du code et
     archivé sur Zenodo, après la réussite de la réplication DR3 (étape 5 du plan) et avant
-    de récupérer la moindre courbe de lumière DR4 d'une cible d'ellipsoïde. Les points
-    ouverts listés à la fin doivent d'abord être tranchés. Il ne modifie pas le
+    de récupérer la moindre courbe de lumière DR4 d'une cible d'ellipsoïde. Ses points
+    ouverts ont été tranchés le 18 décembre 2026, avant de lancer la réplication. Il ne modifie pas le
     pré-enregistrement des essaims ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)).
 
 **Version** : 1 (brouillon) · **Code** : la première version qui l'implémente ·
@@ -26,8 +26,10 @@
   terrestre la bouffée de neutrinos du 23 février 1987 à 07:35:35 TU (Hirata et al. 1987,
   PRL 58, 1490).
 - **Exploratoires** : SN 1054, SN 1572, SN 1604 et le schéma de Seto (Seto 2021, ApJ 917,
-  96). Analysés avec le même code, publiés à part, jamais comptés dans les statistiques
-  ci-dessous.
+  96). Analysés avec le même code et publiés à part, de façon purement descriptive : leurs
+  statistiques de changement et p-valeurs sont publiées sans la règle de signalement, le
+  test de population ni les limites supérieures ci-dessous, et ne sont jamais comptées dans
+  les statistiques pré-enregistrées.
 
 ## Cibles
 
@@ -80,7 +82,8 @@ les découpages dans la date de croisement ± 2σ.
 
 - Signaux gris injectés à la date de croisement dans les courbes de lumière des cibles :
   marches de ±0,5, 1, 2, 5 et 10 % ; impulsions de 1, 10 et 100 jours de mêmes
-  amplitudes.
+  amplitudes. Pas de gabarit en forme de supernova : il demanderait de retenir une courbe
+  de lumière publiée ; une version ultérieure pourra en ajouter un.
 - Efficacité ε : fraction des courbes injectées signalées par la règle ci-dessus.
 - Sans excès significatif, la fraction d'étoiles cibles émettant un tel signal est
   inférieure à 3,0 / (ε K) à 95 % de confiance, K le nombre de cibles (limite de Poisson
@@ -101,16 +104,16 @@ les découpages dans la date de croisement ± 2σ.
 Un critère non rempli arrête l'analyse jusqu'à la révision de la méthode, dans une
 nouvelle version datée de ce document.
 
-## Points ouverts avant le gel
+## Points tranchés
 
-1. Tolérances de la réplication (5 % sur les effectifs, 95 % sur les identifiants) : à
-   fixer après avoir vu l'effet des versions de catalogue, mais avant toute courbe de
-   lumière DR4 d'une cible.
-2. Un gabarit en forme de supernova (courbe de lumière de SN 1987A mise à l'échelle,
-   comme Nilipour et al. 2023, section 6) demande une courbe de lumière publiée ; injecté
-   seulement si l'une est retenue.
-3. Les 200 étoiles appariées par cible et le seuil apparié de 0,01 sont des choix de ce
-   brouillon : la plus petite p-valeur appariée vaut 1/201, donc 0,01 garde deux rangs de
-   marge.
-4. Les événements exploratoires reçoivent-ils leur propre règle figée ou restent-ils
-   purement descriptifs ?
+Points ouverts du premier brouillon, tranchés le 18 décembre 2026, avant de lancer la
+réplication DR3 :
+
+1. Tolérances de la réplication : 5 % sur les effectifs et 95 % sur les identifiants
+   SN 1987A, comme dans les critères de réussite ci-dessus, fixées avant de voir le
+   résultat de la réplication.
+2. Gabarit en forme de supernova : non injecté dans cette version (voir Injection).
+3. Étoiles appariées : jusqu'à 200 par cible et un seuil apparié de 0,01 sont conservés ;
+   la plus petite p-valeur appariée vaut 1/201, donc 0,01 garde deux rangs de marge.
+4. Événements exploratoires : purement descriptifs, sans règle figée propre (voir
+   Événements).

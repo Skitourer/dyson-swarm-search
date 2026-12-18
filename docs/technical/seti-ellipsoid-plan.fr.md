@@ -95,9 +95,9 @@ la règle de classement sont figés dans le pré-enregistrement du volet, pas ic
   position, dont la date de croisement est hors de la fenêtre DR4, coupées à la date de
   croisement de la cible. Cela élimine les changements d'étalonnage de Gaia et les effets
   de la loi de balayage liés à une date calendaire.
-- **Injection et recouvrement** : marches, impulsions rectangulaires et forme de courbe de
-  lumière de SN 1987A mise à l'échelle, injectées à la date de croisement dans de vraies
-  courbes de lumière, pour mesurer l'efficacité de détection et transformer un résultat
+- **Injection et recouvrement** : marches et impulsions rectangulaires injectées à la date
+  de croisement dans de vraies courbes de lumière (une forme de courbe de lumière de
+  SN 1987A mise à l'échelle est laissée à une version ultérieure), pour mesurer l'efficacité de détection et transformer un résultat
   nul en limite supérieure.
 
 ## Étapes

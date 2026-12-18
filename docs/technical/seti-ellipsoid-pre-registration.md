@@ -3,8 +3,8 @@
 !!! warning "Version 1, draft of 17 December 2026: not frozen"
     This draft is open to changes until it is frozen: tagged with a release and archived
     on Zenodo, after the DR3 replication (plan step 5) has passed and before any DR4 light
-    curve of an ellipsoid target is fetched. The open points listed at the end must be
-    settled first. It does not change the swarm pre-registration
+    curve of an ellipsoid target is fetched. Its open points were settled on
+    18 December 2026, before the replication was run. It does not change the swarm pre-registration
     ([ADR 0006](../decisions/0006-seti-ellipsoid-strand.md)).
 
 **Version**: 1 (draft) · **Code**: the first release implementing it · **Data**: Gaia DR4
@@ -24,8 +24,9 @@ epoch photometry and astrometry.
   epoch the neutrino burst of 23 February 1987 07:35:35 UT (Hirata et al. 1987, PRL 58,
   1490).
 - **Exploratory**: SN 1054, SN 1572, SN 1604 and the Seto scheme (Seto 2021, ApJ 917,
-  96). Analysed with the same code, reported separately, never counted in the statistics
-  below.
+  96). Analysed with the same code and reported separately, descriptively only: their
+  change statistics and p-values are published without the flag rule, population test or
+  upper limits below, and never counted in the pre-registered statistics.
 
 ## Targets
 
@@ -73,7 +74,9 @@ window is the largest change over the splits within the crossing date ± 2σ.
 ## Injection and upper limits
 
 - Injected grey signals at the crossing date, into the targets' light curves: steps of
-  ±0.5, 1, 2, 5 and 10 %; pulses of 1, 10 and 100 days with the same amplitudes.
+  ±0.5, 1, 2, 5 and 10 %; pulses of 1, 10 and 100 days with the same amplitudes. No
+  supernova-shaped template: it would need a chosen published light curve; a later
+  version may add one.
 - Efficiency ε: fraction of injected light curves flagged by the rule above.
 - Without a significant excess, the fraction of target stars sending such a signal is
   below 3.0 / (ε K) at 95 % confidence, K the number of targets (one-sided Poisson limit
@@ -93,12 +96,14 @@ window is the largest change over the splits within the crossing date ± 2σ.
 A failed criterion stops the analysis until the method is revised, in a new dated version
 of this document.
 
-## Open points before freezing
+## Settled points
 
-1. Replication tolerances (5 % in counts, 95 % in ids): to be set after looking at how
-   catalogue versions affect them, but before any DR4 target light curve.
-2. A supernova-shaped template (scaled SN 1987A light curve, as in Nilipour et al. 2023,
-   section 6) needs a published light curve; injected only if one is chosen.
-3. The 200 matched stars per target and the 0.01 matched level are design choices of
-   this draft: the smallest matched p-value is 1/201, so 0.01 keeps two ranks of margin.
-4. Whether the exploratory events get their own frozen rule or stay purely descriptive.
+Open points of the first draft, settled on 18 December 2026, before the DR3 replication
+was run:
+
+1. Replication tolerances: 5 % in counts and 95 % in SN 1987A ids, as in the pass
+   criteria above, fixed before seeing the replication result.
+2. Supernova-shaped template: not injected in this version (see Injection).
+3. Matched stars: up to 200 per target and a matched level of 0.01 are kept; the smallest
+   matched p-value is 1/201, so 0.01 keeps two ranks of margin.
+4. Exploratory events: descriptive only, without a frozen rule of their own (see Events).
