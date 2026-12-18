@@ -20,6 +20,8 @@ devient cherchable directement.
 - [Architecture](technical/architecture.md) : modules et flux de données.
 - [Plan ellipsoïde SETI](technical/seti-ellipsoid-plan.md) : second volet, signaux
   synchronisés sur SN 1987A cherchés dans la même photométrie par époque.
+- [Champs du signal Wow!](technical/wow-signal-plan.md) : troisième volet exploratoire,
+  étoiles Gaia et gaz des deux champs du signal Wow! de 1977.
 
 Il n'y a rien à déployer : le projet est une bibliothèque et un outil en ligne de commande
 exécutés en local.

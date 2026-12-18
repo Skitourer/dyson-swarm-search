@@ -251,7 +251,9 @@ approved. An approval covers the proposed action only.
 excess with dimming-only, aperiodic, achromatic variability in Gaia DR4 epoch photometry.
 Scientific rationale: `docs/technical/research-plan.md`. Second strand (ADR 0006): signals
 synchronised with SN 1987A on its SETI ellipsoid, same epoch photometry;
-`docs/technical/seti-ellipsoid-plan.md`.
+`docs/technical/seti-ellipsoid-plan.md`. Third strand, exploratory (ADR 0007): Gaia stars
+and reddening of the two Wow! signal fields, inverse SETI ellipsoid;
+`docs/technical/wow-signal-plan.md`.
 
 **Start-of-project answers** (2026-12-02): personal project · licence MIT · public
 repository `Skitourer/gaia-technosignatures` (renamed from `dyson-swarm-search` on 2026-12-18; package, CLI and release tags keep the old name) · deliverable: Python library and CLI, no Docker
@@ -295,4 +297,8 @@ the user's own `gh` login; refused from cloud agent sessions).
 | change point | difference in a light-curve statistic before and after the crossing date |
 | placebo date | date outside the crossing window where the same statistic is measured as a control |
 | pre-registered event | source event whose analysis is frozen before data (SN 1987A only) |
-| exploratory event | source event analysed without pre-registration (SN 1054, 1572, 1604, Seto scheme) |
+| Wow! field | one of the two boxes the Wow! signal may come from, one per Big Ear horn (Méndez et al. 2025) |
+| field star | Gaia source inside a Wow! field (never called a candidate) |
+| target distance | distance at which a field star's synchronised signal arrives on the Wow! date, with its uncertainty |
+| chance probability | fraction of target-wide windows holding a precise field star by chance |
+| exploratory event | source event analysed without pre-registration (SN 1054, 1572, 1604, Seto scheme; every event of the Wow! strand) |

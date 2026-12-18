@@ -1,8 +1,10 @@
 """Integration tests of the archive cache and the CLI, with the network replaced by fakes."""
 
+import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -18,6 +20,7 @@ from dyson_swarm_search.ellipsoid import (
     crossing_delay_year,
 )
 from dyson_swarm_search.epoch_photometry import light_curve_from_epoch_rows
+from dyson_swarm_search.wow_signal import WOW_FIELDS, WOW_SOURCE_EVENTS, wow_target_distance
 from tests.conftest import make_dr3_epoch_table, make_epoch_table, make_long_epoch_table, star_rows
 
 
@@ -347,3 +350,112 @@ def test_cli_selects_ellipsoid_targets_inside_the_window(
     assert lines[1].startswith("11,")
     epoch = float(lines[1].split(",")[8])
     assert epoch == pytest.approx(1987.146 + 30.0, abs=0.01)
+
+
+def _fake_wow_tap(queries: list[str]) -> Callable[[str], Table]:
+    """Serve fictitious Wow! field stars, XP parameters and a Bayestar profile."""
+    east, _west = WOW_FIELDS
+    sn_1006 = next(item for item in WOW_SOURCE_EVENTS if item.event.name == "SN 1006")
+    target = wow_target_distance(sn_1006, east).distance_pc
+
+    def run(adql: str) -> Table:
+        queries.append(adql)
+        if "prdust.map_union" in adql:
+            columns: dict[str, object] = {"dm_reliable_min": [8.0], "dm_reliable_max": [15.0]}
+            columns.update({f"best_fit_{index}": [0.004 * index] for index in range(31)})
+            return Table(columns)
+        if "xpparams2.main" in adql:
+            return Table({"source_id": [1], "teff": [5_800.0], "logg": [4.4]})
+        in_east = f"{east.ra_deg!r}" in adql
+        return Table(
+            {
+                "source_id": [1, 2],
+                "ra": [east.ra_deg] * 2,
+                "dec": [east.dec_deg] * 2,
+                "parallax": [1_000.0 / target, 1.0] if in_east else [0.1, 0.1],
+                "parallax_error": [0.01, 0.5],
+                "ruwe": [1.0, 1.0],
+                "phot_g_mean_mag": [12.0, 18.0],
+                "r_med_geo": [target, 1_000.0] if in_east else [9_000.0, 9_000.0],
+                "r_lo_geo": [target - 2.0, 700.0] if in_east else [8_000.0, 8_000.0],
+                "r_hi_geo": [target + 2.0, 1_500.0] if in_east else [10_000.0, 10_000.0],
+            }
+        )
+
+    return run
+
+
+@pytest.mark.parametrize(
+    ("service", "table"), [("esa", "gaiadr3.gaia_source"), ("gavo", "gaia.dr3lite")]
+)
+def test_cli_reports_wow_field_targets(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    service: str,
+    table: str,
+) -> None:
+    gaia_queries: list[str] = []
+    gavo_queries: list[str] = []
+    monkeypatch.setenv("DSS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("DSS_GAIA_TAP", service)
+    monkeypatch.setattr(archive, "run_gaia_query", _fake_wow_tap(gaia_queries))
+    monkeypatch.setattr(archive, "run_gavo_query", _fake_wow_tap(gavo_queries))
+    assert cli.main(["wow-fields"]) == 0
+    star_queries = [query for query in gaia_queries + gavo_queries if "AS g" in query]
+    assert len(star_queries) == 2
+    assert all(f"FROM {table}" in query for query in star_queries)
+    assert (len(gaia_queries) == 0) == (service == "gavo")
+    output = capsys.readouterr().out
+    assert "Field east: 2 sources, 1 with precise distances, 1 solar-type" in output
+    assert "largest rise 0.004" in output
+    (saved,) = (tmp_path / "results").glob("wow-fields-*.csv")
+    lines = saved.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 + 2 * len(WOW_SOURCE_EVENTS)
+    sn_1006_east = next(line for line in lines if line.startswith("SN 1006,east"))
+    fields = sn_1006_east.split(",")
+    # matched stars, solar-type stars, matched source ids
+    assert (fields[4], fields[5], fields[7]) == ("1", "1", "1")
+
+
+def test_gavo_query_flattens_arrays_and_reports_refusals(monkeypatch: pytest.MonkeyPatch) -> None:
+    accepted = (
+        b'<?xml version="1.0"?><VOTABLE version="1.3" '
+        b'xmlns="http://www.ivoa.net/xml/VOTable/v1.3">'
+        b'<RESOURCE type="results"><INFO name="QUERY_STATUS" value="OK"/><TABLE>'
+        b'<FIELD name="healpix" datatype="long"/>'
+        b'<FIELD name="best_fit" datatype="float" arraysize="2"/>'
+        b"<DATA><TABLEDATA><TR><TD>7</TD><TD>0.1 0.2</TD></TR></TABLEDATA></DATA>"
+        b"</TABLE></RESOURCE></VOTABLE>"
+    )
+    refused = (
+        b'<VOTABLE><RESOURCE><INFO name="QUERY_STATUS" value="ERROR">bad</INFO>'
+        b"</RESOURCE></VOTABLE>"
+    )
+    bodies = [accepted, refused]
+    sent: list[bytes] = []
+
+    class FakeResponse:
+        def __init__(self, body: bytes) -> None:
+            self.body = body
+
+        def __enter__(self) -> "FakeResponse":
+            return self
+
+        def __exit__(self, *_exc: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return self.body
+
+    def fake_urlopen(request: urllib.request.Request, timeout: float) -> FakeResponse:
+        assert timeout > 0
+        sent.append(cast(bytes, request.data))
+        return FakeResponse(bodies.pop(0))
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    table = archive.run_gavo_query("SELECT 1")
+    assert table.colnames == ["healpix", "best_fit_0", "best_fit_1"]
+    assert b"QUERY=SELECT+1" in sent[0]
+    with pytest.raises(archive.ArchiveUnavailableError, match="refused"):
+        archive.run_gavo_query("SELECT 2")

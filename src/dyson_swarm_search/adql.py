@@ -1,5 +1,6 @@
 """ADQL query builders for the Gaia archive (pure string construction, validated inputs)."""
 
+import math
 import re
 from collections.abc import Iterable
 
@@ -20,6 +21,7 @@ from dyson_swarm_search.positive_controls import (
     BOYAJIAN_STAR_RA_DEG,
     ReferenceClass,
 )
+from dyson_swarm_search.wow_signal import WowField
 
 _SCHEMA_PATTERN = re.compile(r"gaiadr\d")
 
@@ -341,4 +343,99 @@ def nilipour_sample_query(
         "WHERE g.has_epoch_photometry = 'true'\n"
         f"  AND {delay} BETWEEN {min_delay_year!r} AND {max_delay_year!r}\n"
         "ORDER BY g.source_id"
+    )
+
+
+# Gaia DR3 sources and Bailer-Jones et al. 2021 distances on each TAP service (ADR 0002):
+# the ESA archive, or the Heidelberg GAVO copies of the same columns.
+_WOW_GAIA_TABLES = {
+    "esa": ("gaiadr3.gaia_source", "external.gaiaedr3_distance"),
+    "gavo": ("gaia.dr3lite", "gedr3dist.main"),
+}
+_WOW_STAR_COLUMNS = (
+    "g.source_id",
+    "g.ra",
+    "g.dec",
+    "g.parallax",
+    "g.parallax_error",
+    "g.ruwe",
+    "g.phot_g_mean_mag",
+    "g.phot_bp_mean_mag",
+    "g.phot_rp_mean_mag",
+    "d.r_med_geo",
+    "d.r_lo_geo",
+    "d.r_hi_geo",
+)
+# Stellar parameters and extinctions from Gaia XP spectra (Zhang, Green & Rix 2023, MNRAS
+# 524, 1855; extinction curves of Zhang & Green 2025, Science 387, 1209), served only by
+# GAVO (table xpparams2.main).
+_XP_COLUMNS = (
+    "x.source_id",
+    "x.teff",
+    "x.logg",
+    "x.fe_h",
+    "x.ext",
+    "x.err_ext",
+    "x.teff_confidence",
+    "x.logg_confidence",
+)
+
+
+def _field_box(field: WowField, alias: str) -> str:
+    """ADQL condition for a Wow! field: a circle the index can use, then the exact box."""
+    ra_min, ra_max, dec_min, dec_max = field.bounds_deg()
+    radius = (
+        math.hypot(
+            (ra_max - ra_min) / 2.0 * math.cos(math.radians(field.dec_deg)),
+            (dec_max - dec_min) / 2.0,
+        )
+        * 1.01
+    )
+    return (
+        f"1 = CONTAINS(POINT('ICRS', {alias}.ra, {alias}.dec), "
+        f"CIRCLE('ICRS', {field.ra_deg!r}, {field.dec_deg!r}, {radius!r}))\n"
+        f"  AND {alias}.ra BETWEEN {ra_min!r} AND {ra_max!r}\n"
+        f"  AND {alias}.dec BETWEEN {dec_min!r} AND {dec_max!r}"
+    )
+
+
+def wow_field_stars_query(field: WowField, service: str) -> str:
+    """Return Gaia DR3 sources of a Wow! field with their Bailer-Jones geometric distances."""
+    if service not in _WOW_GAIA_TABLES:
+        raise ValueError(f"unknown TAP service {service!r}")
+    sources, distances = _WOW_GAIA_TABLES[service]
+    columns = ",\n       ".join(_WOW_STAR_COLUMNS)
+    return (
+        f"SELECT {columns}\n"
+        f"FROM {sources} AS g\n"
+        f"LEFT OUTER JOIN {distances} AS d ON d.source_id = g.source_id\n"
+        f"WHERE {_field_box(field, 'g')}\n"
+        "ORDER BY g.source_id"
+    )
+
+
+def wow_xp_parameters_query(field: WowField) -> str:
+    """Return the XP stellar parameters and extinctions of a Wow! field (GAVO only)."""
+    columns = ",\n       ".join(_XP_COLUMNS)
+    return (
+        f"SELECT {columns}\n"
+        "FROM xpparams2.main AS x\n"
+        f"WHERE {_field_box(field, 'x')}\n"
+        "ORDER BY x.source_id"
+    )
+
+
+def bayestar_profile_query(galactic_l_deg: float, galactic_b_deg: float) -> str:
+    """Return the Bayestar19 reddening profile of the order-10 HEALPix holding a direction.
+
+    The map is indexed by HEALPix in galactic coordinates (Green et al. 2019, ApJ 887, 93;
+    GAVO table prdust.map_union).
+    """
+    if not -90.0 <= galactic_b_deg <= 90.0:
+        raise ValueError("galactic latitude must lie in [-90, 90] degrees")
+    return (
+        "SELECT healpix, converged, dm_reliable_min, dm_reliable_max, best_fit\n"
+        "FROM prdust.map_union\n"
+        f"WHERE healpix = ivo_healpix_index(10, {galactic_l_deg % 360.0!r}, "
+        f"{galactic_b_deg!r})"
     )

@@ -9,3 +9,9 @@
   file metadata; the cache is not versioned (`data/` is git-ignored).
 - **Rejected**: bulk download of epoch files (far too large); FITS or VOTable on disk
   (larger and slower than columnar Parquet); a database (no need yet).
+- **Amendment (2026-12-18, ADR 0007)**: the `wow-fields` command may query the Heidelberg
+  GAVO TAP service, synchronously and without astroquery. Its Gaia DR3 and Bailer-Jones
+  tables are copies of the ESA ones; `DSS_GAIA_TAP=gavo` switches to them when the ESA
+  archive is down (`esa` stays the default). The XP parameters (Zhang, Green & Rix 2023)
+  and the Bayestar19 map (Green et al. 2019) are served only by GAVO, so they always come
+  from there. Results go to the same Parquet cache.

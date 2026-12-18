@@ -17,5 +17,7 @@ for every source, so the second trace can now be searched for directly.
 - [Architecture](technical/architecture.md): modules and data flow.
 - [SETI ellipsoid plan](technical/seti-ellipsoid-plan.md): second strand, signals
   synchronised with SN 1987A searched in the same epoch photometry.
+- [Wow! signal fields](technical/wow-signal-plan.md): exploratory third strand, Gaia stars
+  and gas in the two fields of the 1977 Wow! signal.
 
 There is nothing to deploy: the project is a library and a command-line tool run locally.

@@ -5,6 +5,7 @@ import io
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 from collections.abc import Callable, Iterable
@@ -120,6 +121,39 @@ def run_gaia_query(adql: str) -> Table:
     if result is None:
         raise RuntimeError("The Gaia archive returned no result table")
     return result
+
+
+# Synchronous TAP endpoint of the Heidelberg GAVO data centre, which copies Gaia DR3 and the
+# Bailer-Jones distances and alone serves the XP parameters and Bayestar map (ADR 0002).
+GAVO_TAP_URL: Final = "https://dc.zah.uni-heidelberg.de/tap/sync"
+# GAVO caps synchronous results at a default row limit; the Wow! fields hold under 10 000.
+GAVO_MAX_RECORDS: Final = 200_000
+# A TAP service reports a failed query as ERROR and a result cut at MAXREC as OVERFLOW
+# in its QUERY_STATUS INFO (IVOA DALI 1.1); both must stop the command.
+_TAP_ERROR = re.compile(rb'QUERY_STATUS"\s+value="(ERROR|OVERFLOW)"')
+
+
+def run_gavo_query(adql: str) -> Table:
+    """Run a synchronous ADQL query on the GAVO TAP service; array columns are flattened."""
+    form = urllib.parse.urlencode(
+        {
+            "REQUEST": "doQuery",
+            "LANG": "ADQL",
+            "RESPONSEFORMAT": "votable",
+            "MAXREC": str(GAVO_MAX_RECORDS),
+            "QUERY": adql,
+        }
+    ).encode("ascii")
+    request = urllib.request.Request(GAVO_TAP_URL, data=form, method="POST")
+
+    def fetch() -> bytes:
+        with urllib.request.urlopen(request, timeout=600) as response:  # noqa: S310 - fixed https URL
+            return cast(bytes, response.read())
+
+    body = with_retries(fetch)
+    if _TAP_ERROR.search(body) is not None:
+        raise ArchiveUnavailableError(f"GAVO TAP refused or truncated the query: {body[:600]!r}")
+    return flatten_array_columns(Table.read(io.BytesIO(body), format="votable"))
 
 
 def cached_query(adql: str, cache_dir: Path, run: QueryRunner | None = None) -> Path:

@@ -64,7 +64,8 @@ def settings_requests(repository: str) -> list[ApiRequest]:
                 "has_discussions": False,
                 "description": (
                     "Technosignature searches in Gaia DR4 epoch photometry: partial Dyson swarms"
-                    " (WISE infrared excess + grey dimming) and SN 1987A SETI ellipsoid crossings."
+                    " (WISE infrared excess + grey dimming), SN 1987A SETI ellipsoid crossings,"
+                    " and an exploratory look at the Wow! signal fields."
                 ),
                 "homepage": "https://skitourer.github.io/gaia-technosignatures/",
                 "security_and_analysis": {

@@ -9,6 +9,8 @@ _SCHEMA_PATTERN = re.compile(r"gaiadr(\d)")
 # Guard against bulk downloads (DR4 epoch photometry is about 400 TB): a few thousand light
 # curves weigh tens of megabytes as Parquet.
 DEFAULT_MAX_EPOCH_DOWNLOADS = 2000
+# TAP services that serve Gaia DR3 sources and Bailer-Jones distances (ADR 0002).
+GAIA_TAP_SERVICES = ("esa", "gavo")
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +24,8 @@ class Settings:
     # closes when it is overloaded (HTTP 429 on DR4 release day).
     gaia_user: str | None = None
     gaia_password: str | None = field(default=None, repr=False)
+    # Service for the Gaia DR3 queries of the Wow! strand; "gavo" when the ESA archive is down.
+    gaia_tap: str = "esa"
 
     @property
     def gaia_data_release(self) -> str:
@@ -47,10 +51,14 @@ def load_settings(environment: dict[str, str] | None = None) -> Settings:
     gaia_password = env.get("DSS_GAIA_PASSWORD") or None
     if (gaia_user is None) != (gaia_password is None):
         raise ValueError("DSS_GAIA_USER and DSS_GAIA_PASSWORD must be set together")
+    gaia_tap = env.get("DSS_GAIA_TAP", "esa")
+    if gaia_tap not in GAIA_TAP_SERVICES:
+        raise ValueError(f"DSS_GAIA_TAP must be one of {GAIA_TAP_SERVICES}, got {gaia_tap!r}")
     return Settings(
         data_dir=Path(env.get("DSS_DATA_DIR", "data")),
         gaia_schema=gaia_schema,
         max_epoch_downloads=int(max_downloads_text),
         gaia_user=gaia_user,
         gaia_password=gaia_password,
+        gaia_tap=gaia_tap,
     )

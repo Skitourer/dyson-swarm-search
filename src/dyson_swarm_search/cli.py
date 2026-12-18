@@ -8,11 +8,15 @@ from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from functools import partial
+from typing import Any
 
 import numpy as np
+from astropy.coordinates import SkyCoord
+from numpy.typing import NDArray
 
 from dyson_swarm_search import archive, mie
 from dyson_swarm_search.adql import (
+    bayestar_profile_query,
     boyajian_star_query,
     control_pool_query,
     dr3_neighbourhood_query,
@@ -20,6 +24,8 @@ from dyson_swarm_search.adql import (
     nilipour_sample_query,
     reference_variables_query,
     sources_with_wise_query,
+    wow_field_stars_query,
+    wow_xp_parameters_query,
 )
 from dyson_swarm_search.candidates import (
     HEPHAISTOS_CANDIDATES,
@@ -30,6 +36,7 @@ from dyson_swarm_search.candidates import (
 from dyson_swarm_search.config import Settings, load_settings
 from dyson_swarm_search.control_sample import (
     DEFAULT_CONTROL_SIZE,
+    MAX_RUWE,
     MatchTolerance,
     StarProperties,
     drop_repeated_sources,
@@ -44,6 +51,7 @@ from dyson_swarm_search.ellipsoid import (
     DR4_END_GAIA_TIME,
     DR4_START_GAIA_TIME,
     LIGHT_YEARS_PER_PARSEC,
+    MINIMUM_PARALLAX_OVER_ERROR,
     SN_1987A,
     WINDOW_SIGMAS,
     angular_separation_rad,
@@ -89,6 +97,16 @@ from dyson_swarm_search.verdict import (
     false_positive_rate,
     is_grey,
     is_robust,
+)
+from dyson_swarm_search.wow_signal import (
+    WOW_FIELDS,
+    WOW_SOURCE_EVENTS,
+    WowField,
+    chance_hit_probability,
+    is_solar_type,
+    largest_reddening_step,
+    overlaps_target,
+    wow_target_distance,
 )
 
 _STATISTICS_HEADER = "excess_var  asymmetry  dip_frac  color_slope  period_power"
@@ -252,6 +270,12 @@ def _parser() -> argparse.ArgumentParser:
         help="redo the 465 Gaia DR3 ellipsoid targets of Nilipour et al. 2023 and compare",
     )
     replication.set_defaults(handler=_replicate_nilipour)
+
+    wow = commands.add_parser(
+        "wow-fields",
+        help="Gaia stars of the two Wow! signal fields and their SETI ellipsoid target distances",
+    )
+    wow.set_defaults(handler=_report_wow_fields)
     return parser
 
 
@@ -938,3 +962,125 @@ def _replicate_nilipour(_arguments: argparse.Namespace, settings: Settings) -> i
     )
     _save_table(("event", "source_id"), table, "replicate-nilipour", settings)
     return 0 if ours == published else 4
+
+
+def _wow_field_rows(field: WowField, settings: Settings) -> archive.Columns:
+    """Gaia DR3 stars of a Wow! field, with XP parameters (NaN where XP gives none)."""
+    stars_runner = archive.run_gavo_query if settings.gaia_tap == "gavo" else None
+    stars = archive.read_columns(
+        archive.cached_query(
+            wow_field_stars_query(field, settings.gaia_tap), settings.data_dir, stars_runner
+        )
+    )
+    xp = archive.read_columns(
+        archive.cached_query(
+            wow_xp_parameters_query(field), settings.data_dir, archive.run_gavo_query
+        )
+    )
+    position = {int(source_id): index for index, source_id in enumerate(xp["source_id"])}
+    rows_in_xp = [position.get(int(source_id), -1) for source_id in stars["source_id"]]
+    for name in ("teff", "logg"):
+        values = np.asarray(xp[name], dtype=np.float64)
+        stars[name] = np.array([values[row] if row >= 0 else np.nan for row in rows_in_xp])
+    parallax = np.asarray(stars["parallax"], dtype=np.float64)
+    error = np.asarray(stars["parallax_error"], dtype=np.float64)
+    ruwe = np.asarray(stars["ruwe"], dtype=np.float64)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        stars["precise"] = (parallax >= MINIMUM_PARALLAX_OVER_ERROR * error) & (ruwe <= MAX_RUWE)
+    return stars
+
+
+def _print_wow_field(field: WowField, rows: archive.Columns, settings: Settings) -> None:
+    precise = np.asarray(rows["precise"], dtype=bool)
+    distance = np.asarray(rows["r_med_geo"], dtype=np.float64)
+    solar = precise & is_solar_type(rows["teff"], rows["logg"])
+    print(
+        f"Field {field.name}: {len(precise)} sources, {int(precise.sum())} with precise "
+        f"distances, {int(solar.sum())} solar-type"
+    )
+    for index in np.flatnonzero(solar)[np.argsort(distance[solar])][:3]:
+        print(
+            f"  solar-type {int(rows['source_id'][index])}  G {rows['phot_g_mean_mag'][index]:.2f}"
+            f"  {distance[index]:.0f} pc"
+        )
+    centre: Any = SkyCoord(field.ra_deg, field.dec_deg, unit="deg").galactic
+    profile = archive.read_columns(
+        archive.cached_query(
+            bayestar_profile_query(float(centre.l.deg), float(centre.b.deg)),
+            settings.data_dir,
+            archive.run_gavo_query,
+        )
+    )
+    reddening = [float(profile[f"best_fit_{index}"][0]) for index in range(31)]
+    step = largest_reddening_step(
+        reddening, float(profile["dm_reliable_min"][0]), float(profile["dm_reliable_max"][0])
+    )
+    print(
+        f"  reddening E(B-V) {step.total_mag:.3f}; largest rise {step.rise_mag:.3f} between "
+        f"{step.near_pc:.0f} and {step.far_pc:.0f} pc"
+    )
+
+
+def _report_wow_fields(_arguments: argparse.Namespace, settings: Settings) -> int:
+    rows_by_field = {field.name: _wow_field_rows(field, settings) for field in WOW_FIELDS}
+    for field in WOW_FIELDS:
+        _print_wow_field(field, rows_by_field[field.name], settings)
+    table: list[tuple[object, ...]] = []
+    for historical in WOW_SOURCE_EVENTS:
+        for field in WOW_FIELDS:
+            rows = rows_by_field[field.name]
+            precise = np.asarray(rows["precise"], dtype=bool)
+            target = wow_target_distance(historical, field)
+            matched = precise & overlaps_target(target, rows["r_lo_geo"], rows["r_hi_geo"])
+            solar = matched & is_solar_type(rows["teff"], rows["logg"])
+            chance = _chance_of_a_match(rows, precise, target.distance_pc, target.error_pc)
+            print(
+                f"{historical.event.name:<15} {field.name:<5} {target.distance_pc:9.1f} "
+                f"+/- {target.error_pc:6.1f} pc  {int(matched.sum()):3d} stars "
+                f"({int(solar.sum())} solar-type), chance {chance:.2f}"
+            )
+            table.append(
+                (
+                    historical.event.name,
+                    field.name,
+                    f"{target.distance_pc:.2f}",
+                    f"{target.error_pc:.2f}",
+                    int(matched.sum()),
+                    int(solar.sum()),
+                    f"{chance:.3f}",
+                    ";".join(str(int(value)) for value in rows["source_id"][matched]),
+                )
+            )
+    header = (
+        "event",
+        "field",
+        "target_distance_pc",
+        "target_error_pc",
+        "matched_stars",
+        "solar_type_stars",
+        "chance_probability",
+        "matched_source_ids",
+    )
+    _save_table(header, table, "wow-fields", settings)
+    return 0
+
+
+def _chance_of_a_match(
+    rows: archive.Columns, precise: NDArray[np.bool_], distance_pc: float, error_pc: float
+) -> float:
+    """Probability that a target this wide meets a precise field star by chance (ADR 0007).
+
+    The window, the target error plus the median half-width of the distance intervals of
+    the stars near the target, slides over half to one and a half times the target distance.
+    """
+    start, stop = 0.5 * distance_pc, 1.5 * distance_pc
+    distances = np.asarray(rows["r_med_geo"], dtype=np.float64)
+    nearby = precise & (distances >= start) & (distances <= stop)
+    if not np.any(nearby):
+        return 0.0
+    half_intervals = (
+        np.asarray(rows["r_hi_geo"], dtype=np.float64)[nearby]
+        - np.asarray(rows["r_lo_geo"], dtype=np.float64)[nearby]
+    ) / 2.0
+    half_width = error_pc + float(np.median(half_intervals))
+    return chance_hit_probability(distances[precise], half_width, start, stop)
