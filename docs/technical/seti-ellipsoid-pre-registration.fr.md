@@ -2,7 +2,7 @@
 
 !!! note "Version 2, figée le 18 décembre 2026"
     Figée avec la version 0.13.1 (étiquette `dyson-swarm-search-v0.13.1`) et archivée sur
-    Zenodo, avant de récupérer la moindre courbe de lumière DR4 d'une cible d'ellipsoïde ou
+    Zenodo ([10.5281/zenodo.25381448](https://doi.org/10.5281/zenodo.25381448)), avant de récupérer la moindre courbe de lumière DR4 d'une cible d'ellipsoïde ou
     d'une étoile appariée. La version 2 remplace les étoiles appariées et la liste de
     cibles de la version 1, qui auraient demandé environ 14 millions de courbes de lumière
     une fois que `ellipsoid-targets` a listé 72 308 cibles DR4 le 18 décembre 2026 ; les

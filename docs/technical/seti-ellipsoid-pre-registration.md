@@ -1,8 +1,8 @@
 # SETI ellipsoid pre-registration
 
 !!! note "Version 2, frozen on 18 December 2026"
-    Frozen with release 0.13.1 (tag `dyson-swarm-search-v0.13.1`) and archived on Zenodo,
-    before any DR4 light curve of an ellipsoid target or matched star was fetched. Version
+    Frozen with release 0.13.1 (tag `dyson-swarm-search-v0.13.1`) and archived on Zenodo
+    ([10.5281/zenodo.25381448](https://doi.org/10.5281/zenodo.25381448)), before any DR4 light curve of an ellipsoid target or matched star was fetched. Version
     2 replaces the matched stars and the target list of version 1, which would have needed
     about 14 million light curves once `ellipsoid-targets` listed 72,308 DR4 targets on
     18 December 2026; the changes are listed at the end. Version 1 was frozen the same day
